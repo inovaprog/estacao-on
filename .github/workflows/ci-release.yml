@@ -35,9 +35,16 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y ffmpeg
           fi
+      - name: Instalar FFmpeg no Windows
+        if: runner.os == 'Windows'
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          Get-Command ffmpeg, ffprobe -ErrorAction Stop
       - name: Executar testes
-        # YPT-11532 tracks the existing timeout in the simulated Icecast server.
-        run: go test -count=1 -skip '^TestIcecastLocalStream$' ./...
+        run: go test -count=1 ./...
 
   release:
     name: Publicar versão estável

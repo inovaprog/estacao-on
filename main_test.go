@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"io"
 	"math"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -97,57 +96,99 @@ func TestMonitorLiveGain(t *testing.T) {
 }
 
 func TestIcecastLocalStream(t *testing.T) {
-	f, e := exec.LookPath("ffmpeg")
-	if e != nil {
-		t.Skip("ffmpeg unavailable")
-	}
-	listener, e := net.Listen("tcp", "127.0.0.1:0")
-	if e != nil {
-		t.Skipf("loopback unavailable: %v", e)
-	}
-	var count atomic.Int64
-	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "PUT" && r.Method != "SOURCE" {
-			t.Errorf("method: %s", r.Method)
-		}
-		if r.Header.Get("Content-Type") != "audio/mpeg" {
-			t.Errorf("content type: %s", r.Header.Get("Content-Type"))
-		}
+	ffmpeg := ffmpegForTest(t)
+	var attempts, firstBytes, retryBytes atomic.Int64
+	disconnect := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user, password, ok := r.BasicAuth()
-		if !ok || user != "source" || password != "testpass" {
-			t.Error("expected Icecast source credentials")
+		if !ok {
+			w.Header().Set("WWW-Authenticate", `Basic realm="Icecast test"`)
+			w.WriteHeader(http.StatusUnauthorized)
+			return
 		}
-		buf := make([]byte, 512)
+		if user != "source" || password != "testpass" || r.Method != http.MethodPut ||
+			r.URL.Path != "/local-test" || r.Header.Get("Content-Type") != "audio/mpeg" {
+			t.Error("unexpected Icecast source request")
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		// Icecast accepts a raw, open-ended source stream. FFmpeg sends audio
+		// without a Content-Length, which net/http would treat as an empty body.
+		conn, stream, err := http.NewResponseController(w).Hijack()
+		if err != nil {
+			t.Errorf("open mock Icecast stream: %v", err)
+			return
+		}
+		defer conn.Close()
+		if r.Header.Get("Expect") == "100-continue" {
+			_, _ = stream.WriteString("HTTP/1.1 100 Continue\r\n\r\n")
+		}
+		_, _ = stream.WriteString("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")
+		if err := stream.Flush(); err != nil {
+			return
+		}
+		var drop <-chan struct{}
+		count := &retryBytes
+		if attempts.Add(1) == 1 {
+			drop = disconnect
+			count = &firstBytes
+		}
+		var buf [4096]byte
 		for {
-			n, err := r.Body.Read(buf)
+			n, err := stream.Read(buf[:])
 			count.Add(int64(n))
 			if err != nil {
-				break
+				return
+			}
+			select {
+			case <-drop:
+				return
+			default:
 			}
 		}
-		w.WriteHeader(200)
-	})}
-	go server.Serve(listener)
+	}))
 	defer server.Close()
-	destination := "icecast://source:testpass@" + listener.Addr().String() + "/local-test"
-	c := newController(f, destination, "")
+	destination := "icecast://source:testpass@" + strings.TrimPrefix(server.URL, "http://") + "/local-test"
+	c := newController(ffmpeg, destination, "")
+	c.state.PreferredDevice = "test:tone"
+	c.state.AutoConfigured = true
+	engine := newRadioEngine(c, t.TempDir())
 	ctx, cancel := context.WithCancel(context.Background())
-	s := &Session{cancel: cancel, done: make(chan struct{})}
-	c.session = s
-	c.state.Running = true
-	c.state.Mode = "stream"
-	go c.run(ctx, s, Device{ID: "test:tone", Driver: "test", Input: "tone"}, "stream", f, destination)
-	defer cancel()
-	waitUntil(t, 10*time.Second, func() bool { return count.Load() > 4000 && c.status().Connected })
-	if e := c.setGain(3); e != nil {
-		t.Fatal(e)
+	engine.start(ctx)
+	defer func() { cancel(); engine.wait() }()
+	defer func() {
+		if t.Failed() {
+			t.Logf("Icecast attempts=%d, initial bytes=%d, retried bytes=%d, state=%+v", attempts.Load(), firstBytes.Load(), retryBytes.Load(), c.status())
+		}
+	}()
+	waitUntil(t, 8*time.Second, func() bool {
+		s := c.status()
+		return firstBytes.Load() > 4000 && s.Connected && s.Recording
+	})
+	if err := c.setGain(3); err != nil {
+		t.Fatal(err)
 	}
 	waitUntil(t, 3*time.Second, func() bool {
 		s := c.status()
 		return s.Connected && s.Input.Left > -50 && closeTo(s.Output.Left-s.Input.Left, 3, .1)
 	})
-	c.stop()
-	waitUntil(t, 5*time.Second, func() bool { return !c.status().Running })
+	close(disconnect)
+	waitUntil(t, 5*time.Second, func() bool {
+		s := c.status()
+		return s.Running && !s.Connected && s.Recording
+	})
+	offlineAt := time.Now()
+	waitUntil(t, 4*time.Second, func() bool {
+		if s := c.status(); s.Connected || !s.Recording {
+			return false
+		}
+		segments, err := engine.store.segments(offlineAt, time.Now())
+		return err == nil && len(segments) > 0 && segments[len(segments)-1].end().After(offlineAt.Add(500*time.Millisecond))
+	})
+	waitUntil(t, 15*time.Second, func() bool {
+		s := c.status()
+		return retryBytes.Load() > 4000 && s.Connected && s.Recording
+	})
 }
 
 func TestLocalAPI(t *testing.T) {
