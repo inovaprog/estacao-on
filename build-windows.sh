@@ -6,7 +6,7 @@ if [[ $# -gt 1 || ( -n $mode && $mode != --update-only ) ]]; then
     echo "Uso: $0 [--update-only]" >&2
     exit 2
 fi
-version=${ESTACAO_VERSION:-7.3.0}
+version=${ESTACAO_VERSION:-$(<VERSION)}
 channel=${ESTACAO_UPDATE_URL:-}
 key=${ESTACAO_UPDATE_PUBLIC_KEY:-}
 if [[ -n $key && -z $channel ]]; then

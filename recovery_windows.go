@@ -115,6 +115,10 @@ func (d *recoverDialog) datePicker(id int, r uiRect, now time.Time) {
 	min := now.Add(-archiveRetention)
 	min = time.Date(min.Year(), min.Month(), min.Day(), 0, 0, 0, 0, now.Location())
 	max := time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 0, now.Location())
+	if id == recToDate {
+		// Display shortcuts that end tomorrow so range validation can reject them.
+		max = max.AddDate(0, 0, 1)
+	}
 	rng := [2]winSystemTime{recoverySystemTime(min), recoverySystemTime(max)}
 	send(h, dtmSetRange, 3, uintptr(unsafe.Pointer(&rng[0])))
 	for i, c := range []uintptr{panel, ink, green, panel, panel, secondary} {
@@ -175,11 +179,11 @@ func (d *recoverDialog) applyShortcut(duration time.Duration) {
 	if d.busy {
 		return
 	}
-	d.setting = true
-	from, to := recentRecoveryRange(time.Now().In(time.Local), duration)
-	d.setMoment(0, from)
-	d.setMoment(1, to)
-	d.setting = false
+	if to := recoveryShortcutEnd(d.readMoment(0), duration); !to.IsZero() {
+		d.setting = true
+		d.setMoment(1, to)
+		d.setting = false
+	}
 	d.selectionChanged()
 }
 func (d *recoverDialog) setStatus(message string, color uintptr) {
@@ -280,7 +284,7 @@ func (d *recoverDialog) paint() {
 	n.fill(dc, 0, 0, g.Bounds.W, g.Bounds.H, bg)
 	n.labelRect(dc, "Resgatar gravação", g.Header, n.title, ink, 0)
 	n.labelRect(dc, "Selecione um período dos últimos 30 dias.", g.Subheading, n.font, secondary, 0)
-	n.labelRect(dc, "Últimos", g.ShortcutLabel, n.font, secondary, 0x24)
+	n.labelRect(dc, "Duração", g.ShortcutLabel, n.font, secondary, 0x24)
 	n.round(dc, g.Card, 12, panel, line)
 	for i, label := range []string{"Data", "Hora", "Minuto"} {
 		n.labelRect(dc, label, g.ColumnLabels[i], n.small, secondary, 0)
@@ -464,8 +468,11 @@ func (n *nativeUI) openRecovery() {
 			return
 		}
 	}
+	from, to := recentRecoveryRange(now, 15*time.Minute)
+	d.setMoment(0, from)
+	d.setMoment(1, to)
 	d.ready = true
-	d.applyShortcut(15 * time.Minute)
+	d.selectionChanged()
 	pSetTimer.Call(hwnd, 1, 200, 0)
 	pShowWindow.Call(hwnd, 5)
 	pSetForeground.Call(hwnd)

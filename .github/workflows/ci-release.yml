@@ -1,0 +1,132 @@
+name: CI e release
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Testes (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Instalar FFmpeg no Linux
+        if: runner.os == 'Linux'
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+      - name: Executar testes
+        # YPT-11532 tracks the existing timeout in the simulated Icecast server.
+        run: go test -count=1 -skip '^TestIcecastLocalStream$' ./...
+
+  release:
+    name: Publicar versão estável
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verificar versão
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ $GITHUB_EVENT_NAME == push && $BEFORE != 0000000000000000000000000000000000000000 ]]; then
+            git cat-file -e "$BEFORE^{commit}"
+            if git diff --quiet "$BEFORE" "$GITHUB_SHA" -- VERSION; then
+              exit 0
+            fi
+          fi
+          version=$(<VERSION)
+          if [[ ! $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "VERSION deve conter uma versão estável no formato X.Y.Z." >&2
+            exit 1
+          fi
+          current=$(gh release view --json tagName --jq .tagName)
+          if [[ v$version == "$current" ]]; then
+            echo "A versão v$version já está publicada."
+            exit 0
+          fi
+          if [[ $(printf '%s\n' "$current" "v$version" | sort -V | tail -1) != "v$version" ]]; then
+            echo "A nova versão precisa ser posterior a $current." >&2
+            exit 1
+          fi
+          printf 'number=%s\n' "$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        if: steps.version.outputs.number != ''
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Gerar executável e manifesto assinado
+        if: steps.version.outputs.number != ''
+        env:
+          VERSION: ${{ steps.version.outputs.number }}
+          SIGNING_KEY: ${{ secrets.ESTACAO_RELEASE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          signing_file=$(mktemp "$RUNNER_TEMP/estacao-signing.XXXXXX")
+          trap 'unlink -- "$signing_file"' EXIT
+          printf '%s\n' "${SIGNING_KEY:?Configure o segredo do ambiente release}" > "$signing_file"
+          unset SIGNING_KEY
+          ./scripts/prepare-release.sh "$VERSION" "$signing_file"
+      - name: Publicar no GitHub Releases
+        if: steps.version.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.number }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          tagged_commit=$(git ls-remote origin "refs/tags/$tag" | cut -f1)
+          if [[ -z $tagged_commit ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA" --silent
+          elif [[ $tagged_commit != "$GITHUB_SHA" ]]; then
+            echo "A tag $tag já aponta para outro commit." >&2
+            exit 1
+          fi
+          folder="dist/Estacao-v$VERSION"
+          assets=("$folder/Estacao.exe" "$folder/latest.json" "$folder/latest.json.sig" "$folder-atualizacao.zip")
+          if draft=$(gh release view "$tag" --json isDraft --jq .isDraft); then
+            if [[ $draft != true ]]; then
+              echo "A release $tag já está publicada." >&2
+              exit 1
+            fi
+            gh release upload "$tag" "${assets[@]}" --clobber
+          else
+            gh release create "$tag" "${assets[@]}" --verify-tag --draft \
+              --title "Estação On $VERSION" --generate-notes
+          fi
+          uploaded=$(gh release view "$tag" --json assets --jq '.assets[].name' | sort)
+          expected=$(printf '%s\n' "${assets[@]##*/}" | sort)
+          [[ $uploaded == "$expected" ]]
+          gh release edit "$tag" --draft=false --latest

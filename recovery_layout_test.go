@@ -36,7 +36,7 @@ func TestRecoveryLayout(t *testing.T) {
 	}
 }
 
-func TestRecoveryShortcutsAcrossMidnight(t *testing.T) {
+func TestDefaultRecoveryRangeAcrossMidnight(t *testing.T) {
 	zone := time.FixedZone("BRT", -3*60*60)
 	now := time.Date(2026, time.December, 19, 0, 1, 3, 0, zone)
 	for _, duration := range []time.Duration{15 * time.Minute, time.Hour, 2 * time.Hour} {
@@ -47,6 +47,32 @@ func TestRecoveryShortcutsAcrossMidnight(t *testing.T) {
 		if err := recoveryRangeError(from, to, now); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+func TestRecoveryShortcutsUseSelectedStart(t *testing.T) {
+	zone := time.FixedZone("BRT", -3*60*60)
+	from := time.Date(2026, time.December, 19, 9, 30, 0, 0, zone)
+	for _, tc := range []struct {
+		duration time.Duration
+		end      string
+	}{
+		{15 * time.Minute, "09:45"}, {time.Hour, "10:30"}, {2 * time.Hour, "11:30"},
+	} {
+		if got := recoveryShortcutEnd(from, tc.duration).Format("15:04"); got != tc.end {
+			t.Fatalf("shortcut %s: got %s, want %s", tc.duration, got, tc.end)
+		}
+	}
+	late := time.Date(2026, time.December, 19, 23, 50, 0, 0, zone)
+	end := recoveryShortcutEnd(late, 15*time.Minute)
+	if got := end.Format("02/01 15:04"); got != "20/12 00:05" {
+		t.Fatalf("shortcut across midnight: %s", got)
+	}
+	if err := recoveryRangeError(late, end, late.Add(time.Minute)); err == nil {
+		t.Fatal("shortcut allowed exporting a future interval")
+	}
+	if !recoveryShortcutEnd(time.Time{}, time.Hour).IsZero() {
+		t.Fatal("shortcut calculated a finish without a start")
 	}
 }
 

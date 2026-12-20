@@ -41,6 +41,13 @@ func recentRecoveryRange(now time.Time, duration time.Duration) (time.Time, time
 	return end.Add(-duration), end
 }
 
+func recoveryShortcutEnd(from time.Time, duration time.Duration) time.Time {
+	if from.IsZero() {
+		return time.Time{}
+	}
+	return from.Add(duration)
+}
+
 func recoveryRangeError(from, to, now time.Time) error {
 	if from.IsZero() || to.IsZero() {
 		return errors.New("Selecione o dia, a hora e o minuto de início e fim.")
