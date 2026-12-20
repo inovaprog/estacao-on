@@ -22,8 +22,8 @@ type radioEngine struct {
 	exports       sync.WaitGroup
 }
 
-func newRadioEngine(c *Controller, root string) *radioEngine {
-	return &radioEngine{c: c, store: newArchiveStore(root), done: make(chan struct{})}
+func newRadioEngine(c *Controller, root string, previous ...string) *radioEngine {
+	return &radioEngine{c: c, store: newArchiveStore(root, previous...), done: make(chan struct{})}
 }
 func (r *radioEngine) update(f func(*Status)) { r.c.mu.Lock(); f(&r.c.state); r.c.mu.Unlock() }
 

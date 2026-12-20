@@ -59,8 +59,14 @@ Preserve o acervo e confira um resgate que inclua trechos antigos e novos.
 ## Gravações e resgate
 
 Instalações novas usam por padrão `%LOCALAPPDATA%\Estacao On\Gravacoes`.
-As instalações existentes preservam o caminho configurado. A gravação
-contínua é dividida em segmentos MP3 de cerca de um minuto, com retenção
+As instalações existentes preservam o caminho configurado. Para trocar
+a pasta de destino, abra **Configurações → Gravações → Escolher pasta**.
+Salve e reabra o app. Os novos segmentos vão para a pasta escolhida.
+O resgate continua consultando as pastas anteriores disponíveis. A retenção
+automática se aplica à pasta ativa. Planeje a limpeza das pastas antigas
+conforme a política da emissora.
+
+A gravação contínua é dividida em segmentos MP3 de cerca de um minuto, com retenção
 de 30 dias na pasta ativa.
 
 Clique em **Resgatar gravação** e escolha a data de início. Arraste na linha

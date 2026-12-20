@@ -57,6 +57,7 @@ func (s archiveSegment) end() time.Time { return s.start.Add(frameDuration(s.fra
 
 type archiveStore struct {
 	root      string
+	previous  []string     // read-only archive sources from earlier configurations
 	mu        sync.Mutex   // atomic rotation and snapshot of the active file
 	usage     sync.RWMutex // retention may not delete inputs during export
 	active    *archiveWriter
@@ -64,7 +65,9 @@ type archiveStore struct {
 	lastSaved atomic.Int64
 }
 
-func newArchiveStore(root string) *archiveStore { return &archiveStore{root: root} }
+func newArchiveStore(root string, previous ...string) *archiveStore {
+	return &archiveStore{root: root, previous: append([]string(nil), previous...)}
+}
 
 func (a *archiveStore) markSaved(at time.Time) {
 	if at.UnixNano() > a.lastSaved.Load() {
@@ -254,16 +257,23 @@ func (a *archiveStore) segments(from, to time.Time) ([]archiveSegment, error) {
 }
 
 func (a *archiveStore) inventory(from, to time.Time, audio bool) ([]archiveSegment, error) {
-	active, err := a.snapshotActive(from, to, audio)
-	if err != nil {
-		return nil, err
-	}
-	out, err := readArchiveSegments(a.root, from, to)
-	if err != nil {
-		return nil, err
+	active, unavailable := a.snapshotActive(from, to, audio)
+	var out []archiveSegment
+	for _, root := range append([]string{a.root}, a.previous...) {
+		if root == "" {
+			continue
+		}
+		segments, err := readArchiveSegments(root, from, to)
+		out = append(out, segments...)
+		if unavailable == nil {
+			unavailable = err
+		}
 	}
 	if active.frames > 0 {
 		out = append(out, active)
+	}
+	if len(out) == 0 && unavailable != nil {
+		return nil, unavailable
 	}
 	// A segment may have rotated after the snapshot. Prefer the longer
 	// finalized copy when it overlaps the snapshot at the same start.
@@ -308,7 +318,7 @@ func readArchiveSegments(root string, from, to time.Time) ([]archiveSegment, err
 			continue
 		}
 		if e != nil {
-			return nil, e
+			return out, e
 		}
 		for _, d := range entries {
 			if !d.Type().IsRegular() {

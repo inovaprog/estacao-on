@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -43,7 +44,7 @@ func TestStationMigrationPreservesLegacy(t *testing.T) {
 		t.Fatal(e)
 	}
 	reopened, e := readStation(p, legacy, doNotFallback)
-	if e != nil || reopened != got {
+	if e != nil || !reflect.DeepEqual(reopened, got) {
 		t.Fatal("migration repeated or config lost")
 	}
 	c := newController("", got.Destination, "")
@@ -110,7 +111,7 @@ func TestStationForLaunchOnCleanInstallation(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, fresh, err := stationForLaunch(path, legacy, fallback)
-	if err != nil || fresh || got != cfg {
+	if err != nil || fresh || !reflect.DeepEqual(got, cfg) {
 		t.Fatalf("subsequent launch changed the saved setup: %+v, fresh=%t, err=%v", got, fresh, err)
 	}
 }

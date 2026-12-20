@@ -68,7 +68,7 @@ func runStationWindows() {
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	c.radio = newRadioEngine(c, stationFilePath(cfg.ArchiveDir, path))
+	c.radio = newRadioEngine(c, stationFilePath(cfg.ArchiveDir, path), cfg.previousRecordingRoots(path)...)
 	c.radio.start(ctx)
 	runWindowsDesktop(c, ctx, cancel)
 	cancel()

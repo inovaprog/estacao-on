@@ -13,21 +13,22 @@ import (
 // One installation, one editable file beside the executable. Audio encoding
 // is deliberately fixed to the proven V5/V6 settings in this release.
 type StationConfig struct {
-	SchemaVersion int     `json:"schemaVersion"`
-	StationName   string  `json:"stationName"`
-	DeviceID      string  `json:"deviceId"`
-	Destination   string  `json:"icecastUrl"`
-	FFmpegPath    string  `json:"ffmpegPath"`
-	Gain          float64 `json:"gainDb"`
-	AutoStart     bool    `json:"startWithWindows"`
-	AutoTransmit  bool    `json:"transmitOnOpen"`
-	ArchiveDir    string  `json:"archiveDir"`
-	RetentionDays int     `json:"retentionDays"`
-	BitrateKbps   int     `json:"bitrateKbps"`
-	SampleRate    int     `json:"sampleRate"`
-	Channels      int     `json:"channels"`
-	Theme         string  `json:"theme"`
-	MigrateLegacy bool    `json:"importLegacyPreferences"`
+	SchemaVersion       int      `json:"schemaVersion"`
+	StationName         string   `json:"stationName"`
+	DeviceID            string   `json:"deviceId"`
+	Destination         string   `json:"icecastUrl"`
+	FFmpegPath          string   `json:"ffmpegPath"`
+	Gain                float64  `json:"gainDb"`
+	AutoStart           bool     `json:"startWithWindows"`
+	AutoTransmit        bool     `json:"transmitOnOpen"`
+	ArchiveDir          string   `json:"archiveDir"`
+	PreviousArchiveDirs []string `json:"previousArchiveDirs,omitempty"`
+	RetentionDays       int      `json:"retentionDays"`
+	BitrateKbps         int      `json:"bitrateKbps"`
+	SampleRate          int      `json:"sampleRate"`
+	Channels            int      `json:"channels"`
+	Theme               string   `json:"theme"`
+	MigrateLegacy       bool     `json:"importLegacyPreferences"`
 }
 
 func defaultStation() StationConfig {
