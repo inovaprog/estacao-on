@@ -307,7 +307,7 @@ func (d *recoverDialog) paint() {
 	}
 	n.labelRect(dc, "Início", g.RowLabels[0], n.bold, ink, 0x24)
 	n.labelRect(dc, "Fim", g.RowLabels[1], n.bold, ink, 0x24)
-	n.fill(dc, 42, 220, 519, 1, line)
+	n.fill(dc, 42, 207, 519, 1, line)
 	n.round(dc, g.Duration, 7, greenSoft, noBorder)
 	n.label(dc, d.duration, g.Duration.X+12, g.Duration.Y, g.Duration.W-24, g.Duration.H, n.font, green, 0x24)
 	d.paintTimeline(dc)

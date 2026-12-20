@@ -19,23 +19,23 @@ type recoveryLayout struct {
 
 func recoveryGeometry() recoveryLayout {
 	return recoveryLayout{
-		Bounds: uiRect{0, 0, 608, 548},
+		Bounds: uiRect{0, 0, 608, 494},
 		Header: uiRect{24, 17, 560, 35}, Subheading: uiRect{25, 53, 558, 25},
 		ShortcutLabel: uiRect{24, 90, 88, 32},
 		Shortcuts:     [3]uiRect{{113, 87, 145, 35}, {270, 87, 145, 35}, {427, 87, 157, 35}},
-		Card:          uiRect{24, 138, 560, 190},
-		ColumnLabels:  [3]uiRect{{142, 151, 190, 20}, {344, 151, 102, 20}, {456, 151, 105, 20}},
-		RowLabels:     [2]uiRect{{42, 175, 86, 36}, {42, 232, 86, 36}},
+		Card:          uiRect{24, 130, 560, 168},
+		ColumnLabels:  [3]uiRect{{142, 139, 190, 20}, {344, 139, 102, 20}, {456, 139, 105, 20}},
+		RowLabels:     [2]uiRect{{42, 163, 86, 36}, {42, 214, 86, 36}},
 		Fields: [2][3]uiRect{
-			{{142, 175, 190, 35}, {344, 175, 102, 35}, {456, 175, 105, 35}},
-			{{142, 232, 190, 35}, {344, 232, 102, 35}, {456, 232, 105, 35}},
+			{{142, 163, 190, 35}, {344, 163, 102, 35}, {456, 163, 105, 35}},
+			{{142, 214, 190, 35}, {344, 214, 102, 35}, {456, 214, 105, 35}},
 		},
-		Duration:       uiRect{41, 283, 526, 31},
-		TimelineTitle:  uiRect{24, 338, 560, 19},
-		TimelineTrack:  uiRect{24, 363, 560, 26},
-		TimelineLabels: uiRect{24, 394, 560, 19},
-		Status:         uiRect{24, 420, 560, 64},
-		Generate:       uiRect{24, 492, 420, 40}, Close: uiRect{456, 492, 128, 40},
+		Duration:       uiRect{41, 261, 526, 27},
+		TimelineTitle:  uiRect{24, 302, 560, 19},
+		TimelineTrack:  uiRect{24, 325, 560, 22},
+		TimelineLabels: uiRect{24, 350, 560, 17},
+		Status:         uiRect{24, 371, 560, 64},
+		Generate:       uiRect{24, 443, 420, 39}, Close: uiRect{456, 443, 128, 39},
 	}
 }
 

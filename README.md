@@ -63,7 +63,9 @@ As instalações existentes preservam o caminho configurado. A gravação
 contínua é dividida em segmentos MP3 de cerca de um minuto, com retenção
 de 30 dias na pasta ativa.
 
-Clique em **Resgatar gravação** e escolha a data e a hora de início. Os
+Clique em **Resgatar gravação** e escolha a data de início. Arraste na linha
+do tempo para marcar o trecho. O verde indica áudio disponível e o cinza
+indica lacunas. Use os campos de data e hora para ajustar com precisão. Os
 atalhos **15 minutos**, **1 hora** e **2 horas** preenchem o fim a partir
 desse início. Você também pode escolher o fim manualmente. Ao salvar, escolha o nome
 e a pasta na janela **Salvar gravação em MP3**. É possível
