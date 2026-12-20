@@ -120,54 +120,48 @@ gerados fora do Git.
 O FFmpeg é um pré-requisito externo; a versão procura o caminho
 configurado, o PATH e a instalação sob C:\ffmpeg.
 
-## Distribuição de atualizações pelo aplicativo
+## Distribuição pelo GitHub Releases
 
-O botão **Verificar atualizações** usa o canal HTTPS configurado no build.
-A primeira instalação com esse recurso pode ser feita substituindo apenas
-o executável. O mesmo canal pode atender várias emissoras, com as
-configurações de cada uma mantidas na instalação local.
+O botão **Verificar atualizações** consulta o manifesto da release estável
+mais recente de [Estação On](https://github.com/inovaprog/estacao-on/releases/latest).
+O executável é baixado do endereço da versão indicada no manifesto e
+validado usando a chave pública incluída no app. A consulta é pública e
+dispensa conta ou token do GitHub na rádio.
 
-Gere a chave de assinatura Ed25519 fora do repositório e guarde a chave
-privada no ambiente de publicação. Passe somente a chave pública ao build.
+A primeira instalação com esse recurso é feita substituindo apenas o
+executável. O mesmo pacote serve para várias emissoras. Cada instalação
+mantém seu próprio `station.json` e acervo fora do GitHub.
+
+Gere uma chave de assinatura Ed25519 uma vez e guarde-a fora do repositório.
+Use a mesma chave para preparar as versões seguintes.
 
 ```sh
 umask 077
 openssl genpkey -algorithm ED25519 -out /caminho/seguro/estacao-release.pem
-ESTACAO_UPDATE_PUBLIC_KEY=$(openssl pkey -in /caminho/seguro/estacao-release.pem \
-  -pubout -outform DER | openssl base64 -A) \
-ESTACAO_UPDATE_URL=https://updates.example.org/estacao/latest.json \
-ESTACAO_VERSION=7.3.0 \
-  ./build-windows.sh --update-only
+./scripts/prepare-release.sh 7.3.0 /caminho/seguro/estacao-release.pem
 ```
 
-Publique o `Estacao.exe` em um endereço HTTPS próprio da versão. O canal deve
-servir `latest.json` e `latest.json.sig`. Use os nomes de campos deste exemplo
-e substitua o tamanho e o SHA-256 pelos valores do executável publicado.
-
-```json
-{
-  "version": "7.3.0",
-  "os": "windows",
-  "arch": "amd64",
-  "url": "https://updates.example.org/estacao/7.3.0/Estacao.exe",
-  "size": 0,
-  "sha256": ""
-}
-```
-
-Assine o arquivo exato servido pelo canal e publique o executável antes de
-anunciar a versão. Sirva o par de metadados com revalidação de cache para
-evitar que o cliente receba a assinatura antiga com o manifesto novo.
+Após aprovar o commit da versão, crie a tag correspondente e anexe à release
+os quatro arquivos gerados. O ZIP é para instalação manual. O atualizador
+usa o executável, o manifesto e a assinatura.
 
 ```sh
-wc -c < dist/Estacao-v7.3.0/Estacao.exe
-sha256sum dist/Estacao-v7.3.0/Estacao.exe
-openssl pkeyutl -sign -rawin -inkey /caminho/seguro/estacao-release.pem \
-  -in latest.json -out latest.json.sig
+git tag v7.3.0
+git push origin v7.3.0
+gh release create v7.3.0 --verify-tag --draft \
+  dist/Estacao-v7.3.0/Estacao.exe \
+  dist/Estacao-v7.3.0/latest.json \
+  dist/Estacao-v7.3.0/latest.json.sig \
+  dist/Estacao-v7.3.0-atualizacao.zip
 ```
 
+Publique o rascunho como a release estável mais recente depois da validação
+em Windows. Releases de teste e rascunhos ficam fora do canal estável.
+
 Para validar em uma instalação de teste no Windows, use dois builds com o
-mesmo canal e a mesma chave pública. Instale o anterior, publique o mais
+mesmo canal e a mesma chave pública. Para usar um endereço de teste, passe
+`ESTACAO_UPDATE_URL` e `ESTACAO_UPDATE_PUBLIC_KEY` a `./build-windows.sh --update-only`.
+Instale o anterior, publique o mais
 recente no canal de teste e confirme que o botão oferece a atualização.
 Confira a retomada da gravação, da transmissão automática e do resgate de
 gravações anteriores. Repita com assinatura inválida, download interrompido

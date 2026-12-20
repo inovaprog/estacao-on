@@ -9,6 +9,9 @@ fi
 version=${ESTACAO_VERSION:-7.3.0}
 channel=${ESTACAO_UPDATE_URL:-}
 key=${ESTACAO_UPDATE_PUBLIC_KEY:-}
+if [[ -n $key && -z $channel ]]; then
+    channel=https://github.com/inovaprog/estacao-on/releases/latest/download/latest.json
+fi
 if [[ ! $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] ||
    [[ ( -n $channel || -n $key ) && ( ! $channel =~ ^https://[^[:space:]]+$ || ! $key =~ ^[A-Za-z0-9+/=]+$ ) ]]; then
     echo "Informe uma versão X.Y.Z e, para atualização, um canal HTTPS e sua chave pública em Base64." >&2
