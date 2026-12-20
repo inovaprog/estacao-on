@@ -24,7 +24,7 @@ import (
 // Release builds can set these at link time. Only the public signing key
 // belongs in the client. The default build has no update channel.
 var (
-	appVersion        = "7.3.0"
+	appVersion        = "0.0.0"
 	updateManifestURL string
 	updatePublicKey   string
 )

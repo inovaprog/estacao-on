@@ -1,4 +1,4 @@
-# Estação — Transmissor e gravador de áudio (V7.2)
+# Estação On — Transmissor e gravador de áudio
 
 Versão portátil para Windows 64 bits. Aplicativo de desktop, sem navegador.
 O pacote está configurado para Rádio Liderança e utiliza o mesmo FFmpeg e
@@ -65,8 +65,10 @@ segmentos MP3 anteriores, com aproximadamente um minuto por segmento e
 retenção de 30 dias. O uso contínuo a
 128 kbps ocupa aproximadamente 41,5 GB por 30 dias.
 
-Clique em Resgatar gravação, selecione começo e fim por data, hora
-e minuto e gere o MP3 diretamente na Área de Trabalho. É possível
+Clique em **Resgatar gravação** e escolha a data e a hora de início. Os
+atalhos **15 minutos**, **1 hora** e **2 horas** preenchem o fim a partir
+desse início. Você também pode escolher o fim manualmente. O MP3 é salvo
+na Área de Trabalho. É possível
 recuperar períodos que cruzam reinicializações, falta de energia
 ou outras interrupções. O app salta trechos que não foram gravados,
 concatena o áudio disponível e informa quanto foi recuperado do
@@ -132,31 +134,17 @@ A primeira instalação com esse recurso é feita substituindo apenas o
 executável. O mesmo pacote serve para várias emissoras. Cada instalação
 mantém seu próprio `station.json` e acervo fora do GitHub.
 
-Gere uma chave de assinatura Ed25519 uma vez e guarde-a fora do repositório.
-Use a mesma chave para preparar as versões seguintes.
+O GitHub Actions roda os testes em Linux e Windows a cada PR. Para
+publicar uma versão estável, atualize o arquivo `VERSION` e integre o PR
+à `main`. Depois que os testes passarem, o workflow cria a tag, prepara
+o executável e o manifesto assinado e publica a release. O ZIP serve para
+instalação manual. O atualizador usa o executável, o manifesto e a assinatura.
 
-```sh
-umask 077
-openssl genpkey -algorithm ED25519 -out /caminho/seguro/estacao-release.pem
-./scripts/prepare-release.sh 7.3.0 /caminho/seguro/estacao-release.pem
-```
-
-Após aprovar o commit da versão, crie a tag correspondente e anexe à release
-os quatro arquivos gerados. O ZIP é para instalação manual. O atualizador
-usa o executável, o manifesto e a assinatura.
-
-```sh
-git tag v7.3.0
-git push origin v7.3.0
-gh release create v7.3.0 --verify-tag --draft \
-  dist/Estacao-v7.3.0/Estacao.exe \
-  dist/Estacao-v7.3.0/latest.json \
-  dist/Estacao-v7.3.0/latest.json.sig \
-  dist/Estacao-v7.3.0-atualizacao.zip
-```
-
-Publique o rascunho como a release estável mais recente depois da validação
-em Windows. Releases de teste e rascunhos ficam fora do canal estável.
+A chave privada fica no segredo `ESTACAO_RELEASE_SIGNING_KEY` do ambiente
+`release`, restrito à `main`. Guarde uma cópia segura da chave fora do
+repositório e use a mesma chave para as versões seguintes. Para preparar
+os anexos localmente, execute `./scripts/prepare-release.sh` com a versão
+e o caminho da chave. Releases de teste e rascunhos ficam fora do canal estável.
 
 Para validar em uma instalação de teste no Windows, use dois builds com o
 mesmo canal e a mesma chave pública. Para usar um endereço de teste, passe
