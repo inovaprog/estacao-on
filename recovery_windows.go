@@ -89,6 +89,13 @@ type recoverDialog struct {
 	cancel               context.CancelFunc
 	status, duration     string
 	statusColor          uintptr
+	timelineResult       chan recoveryTimeline
+	timelineData         recoveryTimeline
+	timelineChecked      time.Time
+	timelineBusy         bool
+	dragging             bool
+	dragWindow           timeSpan
+	dragStart            time.Time
 }
 
 func (d *recoverDialog) control(id int, class, label string, style, ex uintptr, r uiRect) uintptr {
@@ -206,6 +213,7 @@ func (d *recoverDialog) selectionChanged() {
 	}
 	r := d.n.rect(d.layout.Duration.X, d.layout.Duration.Y, d.layout.Duration.W, d.layout.Duration.H)
 	pInvalidateRect.Call(d.hwnd, uintptr(unsafe.Pointer(&r)), 0)
+	d.invalidateTimeline()
 }
 func (d *recoverDialog) setBusy(busy bool) {
 	d.busy = busy
@@ -263,6 +271,7 @@ func (d *recoverDialog) generate() {
 	}()
 }
 func (d *recoverDialog) tick() {
+	d.refreshTimeline()
 	select {
 	case r := <-d.result:
 		d.cancel = nil
@@ -298,9 +307,10 @@ func (d *recoverDialog) paint() {
 	}
 	n.labelRect(dc, "Início", g.RowLabels[0], n.bold, ink, 0x24)
 	n.labelRect(dc, "Fim", g.RowLabels[1], n.bold, ink, 0x24)
-	n.fill(dc, 42, 220, 519, 1, line)
+	n.fill(dc, 42, 207, 519, 1, line)
 	n.round(dc, g.Duration, 7, greenSoft, noBorder)
 	n.label(dc, d.duration, g.Duration.X+12, g.Duration.Y, g.Duration.W-24, g.Duration.H, n.font, green, 0x24)
+	d.paintTimeline(dc)
 	n.labelRect(dc, d.status, g.Status, n.small, d.statusColor, 0x10)
 }
 func (d *recoverDialog) drawButton(di *winDrawItem) {
@@ -345,6 +355,10 @@ func recoveryProc(hwnd uintptr, m uint32, w, l uintptr) uintptr {
 	if n != nil && n.recovery != nil && n.recovery.hwnd == hwnd {
 		d := n.recovery
 		switch m {
+		case wmRecoveryDown, wmRecoveryMove, wmRecoveryUp, wmRecoveryCaptureLost:
+			if d.timelineMouse(m, l) {
+				return 0
+			}
 		case wmEraseBg:
 			return 1
 		case wmPaint:
@@ -455,7 +469,7 @@ func (n *nativeUI) openRecovery() {
 		n.fail(errors.New("Não foi possível abrir a janela de gravações."))
 		return
 	}
-	d := &recoverDialog{n: n, hwnd: hwnd, controls: map[int]uintptr{}, result: make(chan recoveryResult, 1), layout: g, statusColor: secondary}
+	d := &recoverDialog{n: n, hwnd: hwnd, controls: map[int]uintptr{}, result: make(chan recoveryResult, 1), timelineResult: make(chan recoveryTimeline, 1), layout: g, statusColor: secondary}
 	n.recovery = d
 	for i, label := range []string{"15 minutos", "1 hora", "2 horas"} {
 		d.button(recoveryShortcutIDs[i], label, g.Shortcuts[i])

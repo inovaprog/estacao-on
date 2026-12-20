@@ -250,13 +250,59 @@ func (a *archiveStore) restore() {
 }
 
 func (a *archiveStore) segments(from, to time.Time) ([]archiveSegment, error) {
+	return a.inventory(from, to, true)
+}
+
+func (a *archiveStore) inventory(from, to time.Time, audio bool) ([]archiveSegment, error) {
+	active, err := a.snapshotActive(from, to, audio)
+	if err != nil {
+		return nil, err
+	}
+	out, err := readArchiveSegments(a.root, from, to)
+	if err != nil {
+		return nil, err
+	}
+	if active.frames > 0 {
+		out = append(out, active)
+	}
+	// A segment may have rotated after the snapshot. Prefer the longer
+	// finalized copy when it overlaps the snapshot at the same start.
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].start.Equal(out[j].start) {
+			return out[i].frames > out[j].frames
+		}
+		return out[i].start.Before(out[j].start)
+	})
+	return out, nil
+}
+
+func (a *archiveStore) snapshotActive(from, to time.Time, audio bool) (archiveSegment, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	w := a.active
+	if w == nil || w.file == nil || w.frames == 0 {
+		return archiveSegment{}, nil
+	}
+	s := archiveSegment{start: w.start, frames: w.frames}
+	if !s.end().After(from) || !s.start.Before(to) {
+		return archiveSegment{}, nil
+	}
+	if audio {
+		data, err := os.ReadFile(w.file.Name())
+		if err != nil {
+			return archiveSegment{}, err
+		}
+		s.data = data
+	}
+	return s, nil
+}
+
+func readArchiveSegments(root string, from, to time.Time) ([]archiveSegment, error) {
 	var out []archiveSegment
 	// Only scan relevant UTC day directories (including one earlier day for
 	// chunks straddling midnight).
 	for day := from.UTC().Truncate(24 * time.Hour).Add(-24 * time.Hour); !day.After(to.UTC()); day = day.AddDate(0, 0, 1) {
-		dir := filepath.Join(a.root, day.Format("2006-01-02"))
+		dir := filepath.Join(root, day.Format("2006-01-02"))
 		entries, e := os.ReadDir(dir)
 		if os.IsNotExist(e) {
 			continue
@@ -278,18 +324,6 @@ func (a *archiveStore) segments(from, to time.Time) ([]archiveSegment, error) {
 			}
 		}
 	}
-	if w := a.active; w != nil && w.file != nil && w.frames > 0 {
-		s := archiveSegment{start: w.start, frames: w.frames}
-		if s.end().After(from) && s.start.Before(to) {
-			b, e := os.ReadFile(w.file.Name())
-			if e != nil {
-				return nil, e
-			}
-			s.data = b
-			out = append(out, s)
-		}
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].start.Before(out[j].start) })
 	return out, nil
 }
 
