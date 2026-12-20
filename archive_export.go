@@ -120,8 +120,8 @@ func (a *archiveStore) exportTo(ctx context.Context, ffmpeg, desktop string, fro
 	if ffmpeg == "" {
 		return archiveExport{}, errors.New("FFmpeg não encontrado.")
 	}
-	if e := a.prepare(); e != nil {
-		return archiveExport{}, e
+	if a.root == "" && len(a.previous) == 0 {
+		return archiveExport{}, errors.New("Pasta de gravações indisponível.")
 	}
 	a.usage.RLock()
 	defer a.usage.RUnlock()

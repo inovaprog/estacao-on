@@ -34,6 +34,7 @@ const (
 	setScan        = 316
 	setImport      = 317
 	setBAT         = 318
+	setBrowse      = 319
 	wmSettingsScan = 0x8010
 )
 
@@ -50,7 +51,7 @@ type stationSettingsDialog struct {
 	verifiedSources []Device
 }
 
-var stationSettingsGroups = [][]int{{setName, setSource, setGain, setLogin, setOnOpen, setTheme, setScan}, {setURL, setFFmpeg, setShow, setBAT, setImport}, {setFolder}}
+var stationSettingsGroups = [][]int{{setName, setSource, setGain, setLogin, setOnOpen, setTheme, setScan}, {setURL, setFFmpeg, setShow, setBAT, setImport}, {setFolder, setBrowse}}
 
 func (d *stationSettingsDialog) control(id int, class, text string, style, ex uintptr, x, y, w, h int) uintptr {
 	n := d.n
@@ -202,7 +203,6 @@ func (d *stationSettingsDialog) save() {
 	} else {
 		s.Theme = "light"
 	}
-	s.ArchiveDir = strings.TrimSpace(d.get(setFolder))
 	s.MigrateLegacy = false
 	if e = s.validate(); e != nil {
 		d.feedback(e.Error(), true)
@@ -219,10 +219,9 @@ func (d *stationSettingsDialog) save() {
 		d.feedback("Clique em Listar entradas e selecione uma fonte de áudio verificada.", true)
 		return
 	}
-	archive := stationFilePath(s.ArchiveDir, path)
-	if strings.Contains(archive, "%LOCALAPPDATA%") {
+	if e = s.configureRecordingFolder(d.get(setFolder), path, d.n.firstSetup); e != nil {
 		d.changeTab(2)
-		d.feedback("A pasta das gravações não pôde ser localizada.", true)
+		d.feedback(e.Error(), true)
 		return
 	}
 	if e = d.n.c.saveStation(s); e != nil {
@@ -271,7 +270,7 @@ func (d *stationSettingsDialog) paint() {
 		n.label(dc, "Pasta das gravações", 39, 132, 570, 19, n.small, secondary, 0)
 		n.label(dc, "Retenção", 39, 202, 100, 23, n.bold, ink, 0)
 		n.label(dc, "30 dias · aproximadamente 41,5 GB", 39, 231, 570, 22, n.font, secondary, 0)
-		n.label(dc, "Alterar a pasta não move nem exclui as gravações existentes.", 39, 282, 566, 45, n.small, secondary, 0x10)
+		n.label(dc, "A nova pasta será usada ao reabrir. Os arquivos das pastas anteriores continuam disponíveis para resgate.", 39, 282, 566, 52, n.small, secondary, 0x10)
 	}
 	color := secondary
 	if d.err {
@@ -353,6 +352,14 @@ func stationSettingsProc(hwnd uintptr, m uint32, w, l uintptr) uintptr {
 				d.scan()
 			case setImport:
 				d.importBAT()
+			case setBrowse:
+				folder, err := chooseRecordingFolder(hwnd)
+				if err != nil {
+					d.feedback(err.Error(), true)
+				} else if folder != "" {
+					d.set(setFolder, folder)
+					d.feedback("Salve e reabra o Estação On para gravar na nova pasta.", false)
+				}
 			case setShow:
 				ch := uintptr('*')
 				if d.checked(setShow) {
@@ -458,7 +465,8 @@ func (n *nativeUI) openStationSettings() {
 	d.edit(setFFmpeg, s.FFmpegPath, 39, 241, 578, false)
 	d.edit(setBAT, "", 39, 310, 449, false)
 	d.button(setImport, "Importar BAT", 497, 310, 120, 33)
-	d.edit(setFolder, s.ArchiveDir, 39, 154, 578, false)
+	d.edit(setFolder, s.ArchiveDir, 39, 154, 447, false)
+	d.button(setBrowse, "Escolher pasta", 493, 154, 124, 32)
 	d.button(setClose, "Cancelar", 350, 449, 113, 34)
 	d.button(setSave, "Salvar configurações", 473, 449, 161, 34)
 	for _, h := range d.controls {

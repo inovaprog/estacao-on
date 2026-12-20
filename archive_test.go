@@ -89,7 +89,8 @@ func TestArchiveExportAcrossSegmentsAndActiveFile(t *testing.T) {
 	}
 }
 func TestArchiveRetentionAndRestore(t *testing.T) {
-	a := newArchiveStore(t.TempDir())
+	previous := t.TempDir()
+	a := newArchiveStore(t.TempDir(), previous)
 	now := time.Now().UTC()
 	for _, at := range []time.Time{now.Add(-31 * 24 * time.Hour), now.Add(-29 * 24 * time.Hour)} {
 		dir := filepath.Join(a.root, at.Format("2006-01-02"))
@@ -104,8 +105,19 @@ func TestArchiveRetentionAndRestore(t *testing.T) {
 		}
 	}
 	old := now.Add(-31 * 24 * time.Hour)
+	previousDay := filepath.Join(previous, old.Format("2006-01-02"))
+	if e := os.MkdirAll(previousDay, 0700); e != nil {
+		t.Fatal(e)
+	}
+	previousFile := filepath.Join(previousDay, archiveFilename(old, 100))
+	if e := os.WriteFile(previousFile, []byte("previous recording"), 0600); e != nil {
+		t.Fatal(e)
+	}
 	if e := a.prune(now); e != nil {
 		t.Fatal(e)
+	}
+	if data, e := os.ReadFile(previousFile); e != nil || string(data) != "previous recording" {
+		t.Fatalf("retention modified the previous folder: %q, %v", data, e)
 	}
 	if _, e := os.Stat(filepath.Join(a.root, old.Format("2006-01-02"), archiveFilename(old, 100))); !os.IsNotExist(e) {
 		t.Fatal("old segment retained")
@@ -172,10 +184,15 @@ func TestArchiveExportAcrossRestartGap(t *testing.T) {
 	if e != nil {
 		t.Skip("FFprobe unavailable")
 	}
-	a := newArchiveStore(t.TempDir())
+	old := newArchiveStore(t.TempDir())
+	a := newArchiveStore(t.TempDir(), old.root)
 	start := time.Now().Add(-time.Hour).Truncate(time.Second)
 	for i, at := range []time.Time{start, start.Add(8 * time.Second)} {
-		w := a.writer(at, nil)
+		store := a
+		if i == 0 {
+			store = old
+		}
+		w := store.writer(at, nil)
 		cmd := exec.Command(ffmpeg, "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency="+strconv.Itoa(440+i*440)+":sample_rate=44100", "-t", "4", "-ac", "2", "-c:a", "libmp3lame", "-b:a", "128k", "-reservoir", "0", "-write_xing", "0", "-id3v2_version", "0", "-f", "mp3", "pipe:1")
 		cmd.Stdout = w
 		cmd.Stderr = os.Stderr
@@ -205,6 +222,15 @@ func TestArchiveExportAcrossRestartGap(t *testing.T) {
 		if e != nil || absGap(time.Duration(d*float64(time.Second))-tc.audio) > 150*time.Millisecond {
 			t.Fatalf("expected %s MP3, got %s", tc.audio, b)
 		}
+	}
+	missingActive := newArchiveStore(filepath.Join(t.TempDir(), "ausente"), old.root)
+	if out, err := missingActive.export(context.Background(), ffmpeg, t.TempDir(), start, start.Add(4*time.Second)); err != nil || out.Available < 3*time.Second {
+		t.Fatalf("previous archive unavailable with an offline active folder: %+v, %v", out, err)
+	}
+	destination := archiveOutput{path: filepath.Join(t.TempDir(), "Meu programa.mp3")}
+	named, err := a.exportTo(context.Background(), ffmpeg, "", start, start.Add(12*time.Second), &destination)
+	if err != nil || named.Path != destination.path || named.Missing < 3*time.Second {
+		t.Fatalf("named partial export: %+v, %v", named, err)
 	}
 }
 func absGap(d time.Duration) time.Duration {
