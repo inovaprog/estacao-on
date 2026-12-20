@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"runtime"
 	"syscall"
 	"time"
@@ -202,7 +201,7 @@ func (d *recoverDialog) selectionChanged() {
 		d.setStatus(e.Error(), red)
 		pEnableWindow.Call(d.controls[recGenerate], 0)
 	} else {
-		d.setStatus("O arquivo MP3 será salvo diretamente na Área de Trabalho.", secondary)
+		d.setStatus("Escolha o nome e a pasta ao salvar o MP3.", secondary)
 		pEnableWindow.Call(d.controls[recGenerate], 1)
 	}
 	r := d.n.rect(d.layout.Duration.X, d.layout.Duration.Y, d.layout.Duration.W, d.layout.Duration.H)
@@ -241,6 +240,14 @@ func (d *recoverDialog) generate() {
 		d.setStatus(e.Error(), red)
 		return
 	}
+	output, e := chooseArchiveOutput(d.hwnd, path, archiveBaseName(from, to)+".mp3")
+	if e != nil {
+		d.setStatus(e.Error(), red)
+		return
+	}
+	if output == nil {
+		return
+	}
 	ctx, cancel := context.WithCancel(d.n.c.radio.ctx)
 	d.cancel = cancel
 	d.setBusy(true)
@@ -250,7 +257,7 @@ func (d *recoverDialog) generate() {
 	r.exports.Add(1)
 	go func() {
 		defer r.exports.Done()
-		p, e := r.store.export(ctx, r.c.ffmpeg, path, from, to)
+		p, e := r.store.exportTo(ctx, r.c.ffmpeg, path, from, to, output)
 		cancel()
 		result <- recoveryResult{p, e}
 	}()
@@ -264,9 +271,9 @@ func (d *recoverDialog) tick() {
 			d.setStatus(r.err.Error(), red)
 		} else {
 			if r.result.Missing > 60*time.Millisecond {
-				d.setStatus("MP3 salvo na Área de Trabalho (parcial).\nRecuperados "+formatArchiveDuration(r.result.Available)+" de "+formatArchiveDuration(r.result.Requested)+". As interrupções foram ignoradas.", warningColor())
+				d.setStatus("MP3 parcial. Recuperados "+formatArchiveDuration(r.result.Available)+" de "+formatArchiveDuration(r.result.Requested)+".\n"+r.result.Path, warningColor())
 			} else {
-				d.setStatus("MP3 salvo na Área de Trabalho.\n"+filepath.Base(r.result.Path), green)
+				d.setStatus("MP3 salvo.\n"+r.result.Path, green)
 			}
 		}
 	default:

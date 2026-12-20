@@ -65,8 +65,8 @@ de 30 dias na pasta ativa.
 
 Clique em **Resgatar gravação** e escolha a data e a hora de início. Os
 atalhos **15 minutos**, **1 hora** e **2 horas** preenchem o fim a partir
-desse início. Você também pode escolher o fim manualmente. O MP3 é salvo
-na Área de Trabalho. É possível
+desse início. Você também pode escolher o fim manualmente. Ao salvar, escolha o nome
+e a pasta na janela **Salvar gravação em MP3**. É possível
 recuperar períodos que cruzam reinicializações, falta de energia
 ou outras interrupções. O app salta trechos que não foram gravados,
 concatena o áudio disponível e informa quanto foi recuperado do
