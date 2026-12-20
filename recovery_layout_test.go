@@ -7,7 +7,7 @@ import (
 
 func TestRecoveryLayout(t *testing.T) {
 	g := recoveryGeometry()
-	controls := []uiRect{g.Header, g.Subheading, g.ShortcutLabel, g.Card, g.Status, g.Generate, g.Close}
+	controls := []uiRect{g.Header, g.Subheading, g.ShortcutLabel, g.Card, g.TimelineTitle, g.TimelineTrack, g.TimelineLabels, g.Status, g.Generate, g.Close}
 	controls = append(controls, g.Shortcuts[:]...)
 	for _, r := range controls {
 		if !r.within(g.Bounds) {
@@ -33,6 +33,9 @@ func TestRecoveryLayout(t *testing.T) {
 	}
 	if g.Status.bottom() > g.Generate.Y || g.Generate.right() > g.Close.X || g.Shortcuts[2].right() > g.Bounds.W {
 		t.Fatal("footer or shortcuts overlap")
+	}
+	if g.Card.bottom() > g.TimelineTitle.Y || g.TimelineTitle.bottom() > g.TimelineTrack.Y || g.TimelineTrack.bottom() > g.TimelineLabels.Y || g.TimelineLabels.bottom() > g.Status.Y {
+		t.Fatal("timeline overlaps adjacent controls")
 	}
 }
 

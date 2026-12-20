@@ -10,6 +10,7 @@ import (
 // aligned at all supported Windows DPI scales.
 type recoveryLayout struct {
 	Bounds, Header, Subheading, ShortcutLabel, Card, Duration, Status, Generate, Close uiRect
+	TimelineTitle, TimelineTrack, TimelineLabels                                       uiRect
 	Shortcuts                                                                          [3]uiRect
 	ColumnLabels                                                                       [3]uiRect
 	RowLabels                                                                          [2]uiRect
@@ -18,7 +19,7 @@ type recoveryLayout struct {
 
 func recoveryGeometry() recoveryLayout {
 	return recoveryLayout{
-		Bounds: uiRect{0, 0, 608, 462},
+		Bounds: uiRect{0, 0, 608, 548},
 		Header: uiRect{24, 17, 560, 35}, Subheading: uiRect{25, 53, 558, 25},
 		ShortcutLabel: uiRect{24, 90, 88, 32},
 		Shortcuts:     [3]uiRect{{113, 87, 145, 35}, {270, 87, 145, 35}, {427, 87, 157, 35}},
@@ -29,9 +30,12 @@ func recoveryGeometry() recoveryLayout {
 			{{142, 175, 190, 35}, {344, 175, 102, 35}, {456, 175, 105, 35}},
 			{{142, 232, 190, 35}, {344, 232, 102, 35}, {456, 232, 105, 35}},
 		},
-		Duration: uiRect{41, 283, 526, 31},
-		Status:   uiRect{24, 340, 560, 64},
-		Generate: uiRect{24, 410, 420, 40}, Close: uiRect{456, 410, 128, 40},
+		Duration:       uiRect{41, 283, 526, 31},
+		TimelineTitle:  uiRect{24, 338, 560, 19},
+		TimelineTrack:  uiRect{24, 363, 560, 26},
+		TimelineLabels: uiRect{24, 394, 560, 19},
+		Status:         uiRect{24, 420, 560, 64},
+		Generate:       uiRect{24, 492, 420, 40}, Close: uiRect{456, 492, 128, 40},
 	}
 }
 
