@@ -223,9 +223,12 @@ type nativeUI struct {
 	setupOnly                      bool
 	connectedAt                    time.Time
 	lastClock                      time.Time
-	diskText                       string
-	diskChan                       chan string
+	recordingDisplay               recordingPanel
+	recordingStarted               time.Time
+	disk                           recordingDisk
+	diskChan                       chan recordingDisk
 	diskAt                         time.Time
+	diskPending                    bool
 	dark                           bool
 	updateResults                  chan updateCheckResult
 	updateWorkers                  sync.WaitGroup
@@ -388,7 +391,8 @@ func (n *nativeUI) initControls() {
 	send(h, tbmSetRange, 1, uintptr(96<<16))
 	send(h, tbmSetPos, 1, uintptr(math.Round((n.c.status().Gain+30)*2)))
 	n.peak = [2]float64{floorDB, floorDB}
-	n.diskChan = make(chan string, 1)
+	n.recordingStarted = time.Now()
+	n.diskChan = make(chan recordingDisk, 1)
 }
 func (n *nativeUI) moveRect(id int, r uiRect) { n.move(id, r.X, r.Y, r.W, r.H) }
 func (n *nativeUI) layout() {
@@ -441,29 +445,30 @@ func (n *nativeUI) tick(forceSync bool) {
 		n.invalidate(n.geometry.Clock)
 		n.invalidate(n.geometry.Elapsed)
 	}
-	if n.diskChan != nil {
+	if n.diskChan != nil && n.c.radio != nil {
+		store := n.c.radio.store
 		select {
 		case v := <-n.diskChan:
-			n.diskText = v
-			n.invalidate(n.geometry.Disk)
+			n.disk, n.diskPending = v, false
 		default:
 		}
-		if now.Sub(n.diskAt) > 30*time.Second && n.c.radio != nil {
+		if !n.diskPending && now.Sub(n.diskAt) > 30*time.Second {
 			n.diskAt = now
-			root := n.c.radio.store.root
+			n.diskPending = true
+			root := store.root
 			ch := n.diskChan
 			go func() {
 				var free uint64
-				value := "Espaço indisponível"
-				ok, _, _ := pDiskSpace.Call(uintptr(unsafe.Pointer(wstr(root))), uintptr(unsafe.Pointer(&free)), 0, 0)
-				if ok != 0 {
-					value = fmt.Sprintf("%.0f GB livres", float64(free)/1e9)
-				}
-				select {
-				case ch <- value:
-				default:
-				}
+				path := wstr(root)
+				ok, _, _ := pDiskSpace.Call(uintptr(unsafe.Pointer(path)), uintptr(unsafe.Pointer(&free)), 0, 0)
+				runtime.KeepAlive(path)
+				ch <- recordingDisk{checked: true, available: ok != 0, bytes: free}
 			}()
+		}
+		next := recordingHealth(s, n.disk, now, n.recordingStarted, recordingTimestamp(store.lastWrite.Load()), recordingTimestamp(store.lastSaved.Load()))
+		if next != n.recordingDisplay {
+			n.recordingDisplay = next
+			n.invalidate(n.geometry.RecordPanel)
 		}
 	}
 	if !s.Running && !s.Capturing {
@@ -865,25 +870,25 @@ func (n *nativeUI) render(dc uintptr, dirty, px winRect) {
 		p := g.RecordPanel
 		x, y, ww := p.X+16, p.Y, p.W-32
 		n.round(dc, p, 10, panel, line)
-		n.label(dc, "Gravações", x, y+10, ww-56, 24, n.bold, ink, 0)
-		n.label(dc, "MP3", p.right()-64, y+12, 48, 21, n.small, secondary, 2)
-		rec, msg, col := "Aguardando", s.RecordMessage, secondary
-		if s.Recording {
-			rec, msg, col = "Gravando", "Histórico dos últimos 30 dias", red
+		status := n.recordingDisplay
+		n.label(dc, "Gravações", x, y+10, ww-122, 24, n.bold, ink, 0)
+		n.label(dc, status.saved, x+ww-126, y+12, 126, 21, n.small, secondary, 0x26)
+		col, diskColor := secondary, ink
+		if status.recording {
+			col = red
 		}
-		if strings.Contains(s.RecordMessage, "Falha") || strings.Contains(s.RecordMessage, "interrompida") {
-			rec, col = "Atenção", red
+		if status.alert {
+			col = warningColor()
+		}
+		if status.diskAlert {
+			diskColor = warningColor()
 		}
 		n.round(dc, uiRect{x + 3, y + 41, 10, 10}, 5, col, noBorder)
-		n.label(dc, rec, x+23, y+32, ww-23, 29, n.bold, ink, 0x24|0x8000)
-		n.label(dc, msg, x, y+59, ww, 20, n.small, secondary, 0x24|0x8000)
+		n.label(dc, status.title, x+23, y+32, ww-23, 29, n.bold, ink, 0x24|0x8000)
+		n.label(dc, status.detail, x, y+59, ww, 20, n.small, secondary, 0x24|0x8000)
 		n.fill(dc, x, g.Disk.Y-3, ww, 1, line)
 		n.label(dc, "Espaço em disco", x, g.Disk.Y, ww/2, g.Disk.H, n.small, secondary, 0x24)
-		disk := n.diskText
-		if disk == "" {
-			disk = "Verificando..."
-		}
-		n.label(dc, disk, x+ww/2, g.Disk.Y, ww/2, g.Disk.H, n.small, ink, 0x26)
+		n.label(dc, status.disk, x+ww/2, g.Disk.Y, ww/2, g.Disk.H, n.small, diskColor, 0x26)
 	}
 	if n.intersects(g.Right, dirty) {
 		n.round(dc, g.Right, 10, panel, line)
