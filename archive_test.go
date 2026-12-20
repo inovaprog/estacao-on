@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"os"
 	"os/exec"
@@ -40,6 +41,19 @@ func TestArchiveExportAcrossSegmentsAndActiveFile(t *testing.T) {
 	out, e := a.export(context.Background(), ffmpeg, desktop, from, to)
 	if e != nil {
 		t.Fatal(e)
+	}
+	clips, _, _ := archiveClips(segs, from, to)
+	var original bytes.Buffer
+	if e := feedArchiveClips(context.Background(), &original, clips); e != nil {
+		t.Fatal(e)
+	}
+	frames, e := exec.Command(ffmpeg, "-v", "error", "-i", out.Path,
+		"-c:a", "copy", "-write_xing", "0", "-id3v2_version", "0", "-f", "mp3", "pipe:1").Output()
+	if e != nil {
+		t.Fatal(e)
+	}
+	if !bytes.Equal(frames, original.Bytes()) {
+		t.Fatalf("export changed the selected MP3 frames: got %d bytes, want %d", len(frames), original.Len())
 	}
 	probe, e := exec.LookPath("ffprobe")
 	if e != nil {

@@ -449,7 +449,9 @@ func (a *archiveStore) export(ctx context.Context, ffmpeg, desktop string, from,
 	temp.Close()
 	defer os.Remove(tmp)
 	var stderr tailBuffer
-	cmd := hiddenCommand(ctx, ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "error", "-xerror", "-y", "-f", "mp3", "-i", "pipe:0", "-c:a", "libmp3lame", "-b:a", "128k", "-f", "mp3", tmp)
+	// The recorder produces independent MP3 frames. Copy them unchanged and
+	// let the MP3 muxer write the duration and seek metadata for the new file.
+	cmd := hiddenCommand(ctx, ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "error", "-xerror", "-y", "-f", "mp3", "-i", "pipe:0", "-c:a", "copy", "-f", "mp3", tmp)
 	cmd.Stderr = &stderr
 	pipe, e := cmd.StdinPipe()
 	if e != nil {

@@ -1,16 +1,15 @@
-# Estação — Transmissor e gravador de áudio (V7.1)
+# Estação — Transmissor e gravador de áudio (V7.2)
 
 Versão portátil para Windows 64 bits. Aplicativo de desktop, sem navegador.
 O pacote está configurado para Rádio Liderança e utiliza o mesmo FFmpeg e
 os mesmos parâmetros da versão anterior.
 
-## Atualizar a V7 para V7.1 (somente ícone)
+## Atualizar a V7 ou V7.1 para V7.2
 
 Na instalação já configurada, feche o Estação, extraia o ZIP de atualização
 e substitua apenas Estacao.exe na mesma pasta. Não substitua station.json.
-Reabra o aplicativo. Nenhuma alteração de configuração, transmissão ou
-formato de gravação é necessária. O Windows poderá levar alguns instantes
-para atualizar o ícone de atalhos existentes.
+Reabra o aplicativo. A V7.2 acelera o resgate reutilizando o áudio MP3
+gravado. Ela usa as gravações e configurações da instalação existente.
 
 ## Atualizar sem interromper a versão atual durante a preparação
 
@@ -62,7 +61,8 @@ A pasta padrão é a MESMA das V5/V6:
     %LOCALAPPDATA%\Radio Lideranca\Gravacoes
 
 Não mova nem apague essa pasta ao atualizar. O aplicativo usa os mesmos
-segmentos MP3 anteriores, com retenção de 30 dias. O uso contínuo a
+segmentos MP3 anteriores, com aproximadamente um minuto por segmento e
+retenção de 30 dias. O uso contínuo a
 128 kbps ocupa aproximadamente 41,5 GB por 30 dias.
 
 Clique em Resgatar gravação, selecione começo e fim por data, hora
