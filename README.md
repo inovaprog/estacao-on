@@ -132,10 +132,10 @@ A primeira instalação com esse recurso é feita substituindo apenas o
 executável. O mesmo pacote serve para várias emissoras. Cada instalação
 mantém seu próprio `station.json` e acervo fora do GitHub.
 
-O GitHub Actions roda os testes em Linux e Windows a cada PR. Para
-publicar uma versão estável, atualize o arquivo `VERSION` e integre o PR
-à `main`. Depois que os testes passarem, o workflow cria a tag, prepara
-o executável e o manifesto assinado e publica a release. O ZIP serve para
+O workflow **CI** roda os testes em Linux e Windows nos PRs para a
+`main`. A proteção da branch exige esses checks antes do merge. Quando
+um merge muda o arquivo `VERSION`, o workflow **Release** cria a tag,
+prepara o executável e o manifesto assinado e publica a versão. O ZIP serve para
 instalação manual. O atualizador usa o executável, o manifesto e a assinatura.
 
 A chave privada fica no segredo `ESTACAO_RELEASE_SIGNING_KEY` do ambiente

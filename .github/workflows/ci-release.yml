@@ -1,65 +1,18 @@
-name: CI e release
+name: Release
 
 on:
-  pull_request:
-    branches: [main]
   push:
     branches: [main]
+    paths: [VERSION]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  test:
-    name: Testes (${{ matrix.os }})
-    env:
-      CGO_ENABLED: '0'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
-        with:
-          go-version-file: go.mod
-          cache: false
-      - name: Instalar FFmpeg no Linux
-        if: runner.os == 'Linux'
-        run: |
-          if ! command -v ffmpeg >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y ffmpeg
-          fi
-      - name: Instalar FFmpeg no Windows
-        if: runner.os == 'Windows'
-        run: |
-          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
-            choco install ffmpeg --yes --no-progress
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
-          # Use the native binaries so cancelling FFmpeg closes its test pipes.
-          $tools = Join-Path $env:ChocolateyInstall 'lib\ffmpeg\tools'
-          if (Test-Path $tools) {
-            $ffmpeg = Get-ChildItem -Path $tools -Filter ffmpeg.exe -File -Recurse |
-              Where-Object { Test-Path (Join-Path $_.DirectoryName 'ffprobe.exe') } |
-              Select-Object -First 1
-            if (-not $ffmpeg) { throw 'Executáveis do FFmpeg não encontrados.' }
-            Add-Content -Path $env:GITHUB_PATH -Value $ffmpeg.DirectoryName -Encoding utf8
-            $env:Path = "$($ffmpeg.DirectoryName);$env:Path"
-          }
-          Get-Command ffmpeg, ffprobe -ErrorAction Stop
-      - name: Executar testes
-        run: go test -count=1 -timeout 3m -v ./...
-
   release:
     name: Publicar versão estável
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: test
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: release
     permissions:
@@ -71,20 +24,12 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-          fetch-depth: 0
       - name: Verificar versão
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
-          BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          if [[ $GITHUB_EVENT_NAME == push && $BEFORE != 0000000000000000000000000000000000000000 ]]; then
-            git cat-file -e "$BEFORE^{commit}"
-            if git diff --quiet "$BEFORE" "$GITHUB_SHA" -- VERSION; then
-              exit 0
-            fi
-          fi
           version=$(<VERSION)
           if [[ ! $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
             echo "VERSION deve conter uma versão estável no formato X.Y.Z." >&2
