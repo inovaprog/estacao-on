@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -58,13 +59,21 @@ type archiveSegment struct {
 func (s archiveSegment) end() time.Time { return s.start.Add(frameDuration(s.frames)) }
 
 type archiveStore struct {
-	root   string
-	mu     sync.Mutex   // atomic rotation and snapshot of the active file
-	usage  sync.RWMutex // retention may not delete inputs during export
-	active *archiveWriter
+	root      string
+	mu        sync.Mutex   // atomic rotation and snapshot of the active file
+	usage     sync.RWMutex // retention may not delete inputs during export
+	active    *archiveWriter
+	lastWrite atomic.Int64
+	lastSaved atomic.Int64
 }
 
 func newArchiveStore(root string) *archiveStore { return &archiveStore{root: root} }
+
+func (a *archiveStore) markSaved(at time.Time) {
+	if at.UnixNano() > a.lastSaved.Load() {
+		a.lastSaved.Store(at.UnixNano())
+	}
+}
 
 func (a *archiveStore) prepare() error {
 	if a.root == "" {
@@ -139,6 +148,9 @@ func (w *archiveWriter) finish() error {
 		return os.Remove(f.Name())
 	}
 	err = os.Rename(f.Name(), filepath.Join(filepath.Dir(f.Name()), archiveFilename(w.start, w.frames)))
+	if err == nil {
+		w.store.markSaved(w.start.Add(frameDuration(w.frames)))
+	}
 	w.frames = 0
 	return err
 }
@@ -146,6 +158,12 @@ func (w *archiveWriter) finish() error {
 func (w *archiveWriter) Write(p []byte) (int, error) {
 	w.store.mu.Lock()
 	defer w.store.mu.Unlock()
+	previous := w.total
+	defer func() {
+		if w.total > previous {
+			w.store.lastWrite.Store(time.Now().UnixNano())
+		}
+	}()
 	w.pending = append(w.pending, p...)
 	for len(w.pending) >= 4 {
 		n := mp3FrameSize(w.pending)
@@ -194,6 +212,10 @@ func (a *archiveStore) restore() {
 		if err != nil || d.IsDir() || !d.Type().IsRegular() {
 			return nil
 		}
+		if at, frames, ok := parseArchiveName(d.Name()); ok {
+			a.markSaved(at.Add(frameDuration(frames)))
+			return nil
+		}
 		base, ok := strings.CutSuffix(d.Name(), ".part")
 		if !ok || len(base) != 19 {
 			return nil
@@ -221,7 +243,10 @@ func (a *archiveStore) restore() {
 			return nil
 		}
 		if os.Truncate(path, int64(off)) == nil {
-			_ = os.Rename(path, filepath.Join(filepath.Dir(path), archiveFilename(time.Unix(0, ts), n)))
+			start := time.Unix(0, ts)
+			if os.Rename(path, filepath.Join(filepath.Dir(path), archiveFilename(start, n))) == nil {
+				a.markSaved(start.Add(frameDuration(n)))
+			}
 		}
 		return nil
 	})
