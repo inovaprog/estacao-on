@@ -134,7 +134,7 @@ jobs:
             exit 1
           fi
           folder="dist/Estacao-v$VERSION"
-          assets=("$folder/Estacao.exe" "$folder/latest.json" "$folder/latest.json.sig" "$folder-atualizacao.zip")
+          assets=("$folder/Estacao.exe" "$folder/latest.json" "$folder/latest.json.sig" "$folder-atualizacao.zip" "$folder-windows.zip")
           if draft=$(gh release view "$tag" --json isDraft --jq .isDraft); then
             if [[ $draft != true ]]; then
               echo "A release $tag já está publicada." >&2

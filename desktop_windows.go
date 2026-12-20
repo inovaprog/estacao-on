@@ -221,6 +221,7 @@ type nativeUI struct {
 	settings                       *stationSettingsDialog
 	settingsClass                  bool
 	setupOnly                      bool
+	firstSetup                     bool
 	connectedAt                    time.Time
 	lastClock                      time.Time
 	recordingDisplay               recordingPanel
