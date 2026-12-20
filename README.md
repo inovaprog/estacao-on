@@ -1,44 +1,46 @@
 # Estação On — Transmissor e gravador de áudio
 
-Versão portátil para Windows 64 bits. Aplicativo de desktop, sem navegador.
-O pacote está configurado para Rádio Liderança e utiliza o mesmo FFmpeg e
-os mesmos parâmetros da versão anterior.
+Aplicativo portátil para Windows x64 que transmite para Icecast e mantém
+um acervo local para resgatar trechos da programação.
 
-## Atualizar a V7 ou V7.1 para V7.2
+## Configurar uma máquina nova
 
-Na instalação já configurada, feche o Estação, extraia o ZIP de atualização
-e substitua apenas Estacao.exe na mesma pasta. Não substitua station.json.
-Reabra o aplicativo. A V7.2 acelera o resgate reutilizando o áudio MP3
-gravado. Ela usa as gravações e configurações da instalação existente.
+1. Na [última release](https://github.com/inovaprog/estacao-on/releases/latest),
+   baixe o ZIP `Estacao-vX.Y.Z-windows.zip`. Extraia para uma pasta permanente
+   com permissão de escrita, como `C:\Radio\Estacao On`.
+2. Baixe o [FFmpeg para Windows](https://ffmpeg.org/download.html#build-windows)
+   e extraia os executáveis. O Estação pode localizar `ffmpeg.exe` na
+   pasta do programa, no PATH ou em `C:\ffmpeg`. Também é possível informar
+   o caminho completo na aba **Transmissão**.
+3. Conecte a entrada de áudio. Abra `Estacao.exe` ou `Configurar.cmd`.
+   Em **Geral**, informe o nome da rádio. Clique em **Listar entradas**
+   e selecione a fonte DirectShow encontrada.
+4. Em **Transmissão**, informe a URL Icecast fornecida pela emissora.
+   Use o formato `icecast://usuario:senha@servidor:porta/montagem`.
+   O campo fica mascarado e os dados são guardados no `station.json`
+   dessa máquina. Para migrar de um BAT antigo, use **Importar BAT**.
+5. Em **Gravações**, confira a pasta de destino. Reserve cerca de 42 GB
+   para 30 dias de gravação contínua. Salve e abra `Estacao.exe`.
+6. Confira se os medidores respondem e se **Gravando** aparece. Clique
+   em **Iniciar transmissão** e confira **No ar**. Depois de gravar alguns
+   minutos, teste **Resgatar gravação**.
+7. Se quiser automatizar a operação, ative **Transmitir ao abrir** e
+   **Iniciar com o Windows** em **Geral**. A inicialização acontece no
+   login do usuário do Windows.
 
-## Atualizar sem interromper a versão atual durante a preparação
+## Atualizar uma instalação existente
 
-1. Extraia TODOS os arquivos deste ZIP em uma NOVA pasta permanente e com
-   permissão de escrita (por exemplo, C:\Radio\Estacao-v7). Não sobrescreva
-   a pasta da V5/V6. Faça isso no mesmo usuário Windows da versão anterior.
-2. Com a versão antiga ainda funcionando, execute Configurar.cmd.
-   Esse modo abre somente as configurações. Não captura, não transmite,
-   não grava e não altera a inicialização automática do Windows.
-3. Confira o nome da rádio, a fonte, o ganho e a inicialização automática.
-   A primeira abertura migra as preferências da V5/V6 salvas em
-   %APPDATA%\Rádio Liderança\settings.json. O destino Icecast, a fonte de
-   fallback e o caminho FFmpeg foram copiados do radio_init.bat do projeto.
-   Se o BAT da máquina do cliente tiver alterações locais, você pode
-   importá-lo na aba Transmissão e conferir a fonte resultante.
-   O destino fica mascarado na interface. Não altere os valores que
-   já funcionam. Salve e feche a configuração.
-4. Quando estiver pronto, feche COMPLETAMENTE o aplicativo antigo.
-   Abra Estacao.exe. Por padrão ele inicia a gravação e solicita a
-   transmissão automaticamente. Confira "No ar", "Gravando" e os
-   medidores de áudio. Não tente rodar dois transmissores em paralelo.
-5. Teste um resgate abrangendo instantes antes e depois da atualização.
-   Confira o MP3 gerado na Área de Trabalho.
+Abra **Verificar atualizações** para baixar e instalar uma versão estável.
+A confirmação avisa antes de reiniciar a gravação e a transmissão.
+Para atualizar manualmente, feche o aplicativo e substitua apenas
+`Estacao.exe` pelo executável do ZIP `-atualizacao.zip`. A instalação
+continua usando o `station.json` e o diretório de gravações atuais.
 
-Se a opção "Iniciar com o Windows" estiver marcada, ao abrir a V7 ela
-passa a usar o mesmo registro de inicialização da versão anterior.
-Esse mecanismo funciona quando o usuário entra no Windows (não como
-serviço antes do login). A opção "Transmitir ao abrir" controla o
-início automático da transmissão.
+Para migrar da V5/V6, prepare a configuração ao lado do novo executável
+com a versão antiga em operação. O
+`Configurar.cmd` abre só as configurações. Depois de salvar, feche o
+transmissor antigo antes de abrir o Estação On para transmitir.
+Preserve o acervo e confira um resgate que inclua trechos antigos e novos.
 
 ## Uso diário
 
@@ -56,14 +58,10 @@ início automático da transmissão.
 
 ## Gravações e resgate
 
-A pasta padrão é a MESMA das V5/V6:
-
-    %LOCALAPPDATA%\Radio Lideranca\Gravacoes
-
-Não mova nem apague essa pasta ao atualizar. O aplicativo usa os mesmos
-segmentos MP3 anteriores, com aproximadamente um minuto por segmento e
-retenção de 30 dias. O uso contínuo a
-128 kbps ocupa aproximadamente 41,5 GB por 30 dias.
+Instalações novas usam por padrão `%LOCALAPPDATA%\Estacao On\Gravacoes`.
+As instalações existentes preservam o caminho configurado. A gravação
+contínua é dividida em segmentos MP3 de cerca de um minuto, com retenção
+de 30 dias na pasta ativa.
 
 Clique em **Resgatar gravação** e escolha a data e a hora de início. Os
 atalhos **15 minutos**, **1 hora** e **2 horas** preenchem o fim a partir
@@ -85,14 +83,9 @@ tema e pasta de gravações são configuráveis. A retenção e os parâmetros
 MP3 128 kbps, 44,1 kHz, estéreo permanecem fixos nesta versão para
 preservar a compatibilidade com o acervo existente.
 
-ATENÇÃO: o station.json deste pacote contém o endereço de transmissão
-real da Rádio Liderança, incluindo a credencial Icecast. É um arquivo
-privado. Não compartilhe o ZIP/configuração com terceiros. Antes de
-usar em outra rádio, substitua esses dados e use uma pasta de gravações
-própria. Mantenha uma cópia segura da configuração.
-
-Não inclua o arquivo radio_init.bat de outra rádio dentro desta pasta
-sem conferir suas configurações. Não execute o BAT em paralelo.
+Guarde o `station.json` junto ao executável. Ele contém o endereço e a
+credencial de transmissão de cada instalação. Faça cópias em local seguro.
+O ZIP de instalação pública contém o executável, `Configurar.cmd` e este guia.
 
 ## Se precisar voltar à versão anterior
 
@@ -114,13 +107,10 @@ CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath \
 
 Para abrir somente a configuração no Windows, execute `Estacao.exe --setup`.
 
-O script `./build-windows.sh` prepara o pacote privado da Rádio Liderança e
-o ZIP de atualização com apenas o executável. Ele requer uma cópia local
-de `radio_init.bat`. Mantenha o BAT, as configurações reais e os ZIPs
-gerados fora do Git.
-
-O FFmpeg é um pré-requisito externo; a versão procura o caminho
-configurado, o PATH e a instalação sob C:\ffmpeg.
+Use `./build-windows.sh` para gerar o ZIP de instalação genérico e o
+ZIP com apenas o executável para atualização. A opção `--private`
+gera um pacote local com as configurações de um BAT existente. O pacote
+privado, o BAT e o `station.json` ficam fora do Git e das releases.
 
 ## Distribuição pelo GitHub Releases
 

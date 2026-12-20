@@ -34,6 +34,26 @@ func defaultStation() StationConfig {
 	return StationConfig{SchemaVersion: 1, StationName: "Rádio Liderança", AutoTransmit: true,
 		ArchiveDir: `%LOCALAPPDATA%\Radio Lideranca\Gravacoes`, RetentionDays: 30, BitrateKbps: 128, SampleRate: 44100, Channels: 2, Theme: "light", MigrateLegacy: true}
 }
+
+func stationForLaunch(path, legacyPath string, fallback func() (string, string, string)) (StationConfig, bool, error) {
+	if path != "" {
+		if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
+			destination, device, ffmpeg := fallback()
+			if !validDestination(destination) || strings.TrimSpace(device) == "" {
+				clean := defaultStation()
+				clean.StationName = "Minha rádio"
+				clean.ArchiveDir = `%LOCALAPPDATA%\Estacao On\Gravacoes`
+				clean.FFmpegPath = ffmpeg
+				clean.AutoTransmit = false
+				clean.MigrateLegacy = false
+				return clean, true, nil
+			}
+			fallback = func() (string, string, string) { return destination, device, ffmpeg }
+		}
+	}
+	settings, err := readStation(path, legacyPath, fallback)
+	return settings, false, err
+}
 func stationPath() string {
 	exe, e := os.Executable()
 	if e != nil {

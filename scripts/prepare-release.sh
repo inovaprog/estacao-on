@@ -28,7 +28,7 @@ repo=https://github.com/inovaprog/estacao-on
 ESTACAO_VERSION="$version" \
 ESTACAO_UPDATE_URL="$repo/releases/latest/download/latest.json" \
 ESTACAO_UPDATE_PUBLIC_KEY="$public_key" \
-    ./build-windows.sh --update-only
+    ./build-windows.sh --generic
 
 temp_dir=$(mktemp -d)
 cleanup() {
@@ -75,4 +75,4 @@ openssl pkeyutl -verify -rawin -pubin -inkey "$temp_dir/public.pem" \
 mv -- "$temp_dir/latest.json" "$temp_dir/latest.json.sig" "$release/"
 
 printf 'Anexos da release v%s:\n' "$version"
-printf '%s\n' "$release/Estacao.exe" "$release/latest.json" "$release/latest.json.sig" "$release-atualizacao.zip"
+printf '%s\n' "$release/Estacao.exe" "$release/latest.json" "$release/latest.json.sig" "$release-atualizacao.zip" "$release-windows.zip"

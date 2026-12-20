@@ -45,7 +45,7 @@ func runStationWindows() {
 		}
 		defer release()
 	}
-	cfg, e := readStation(path, preferencePath(), loadBat)
+	cfg, fresh, e := stationForLaunch(path, preferencePath(), loadBat)
 	if e != nil {
 		showAppError(e.Error())
 		return
@@ -53,8 +53,8 @@ func runStationWindows() {
 	f := findFFmpeg(stationFilePath(cfg.FFmpegPath, path))
 	c := newController(f, cfg.Destination, strings.TrimPrefix(cfg.DeviceID, "dshow:audio="))
 	c.bindStation(path, cfg)
-	if setup {
-		runStationSetup(c)
+	if setup || fresh {
+		runStationSetup(c, fresh)
 		return
 	}
 	if f == "" {

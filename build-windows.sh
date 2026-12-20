@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-mode=${1:-}
-if [[ $# -gt 1 || ( -n $mode && $mode != --update-only ) ]]; then
-    echo "Uso: $0 [--update-only]" >&2
+mode=${1:---generic}
+if [[ $# -gt 1 || ( $mode != --generic && $mode != --private && $mode != --update-only ) ]]; then
+    echo "Uso: $0 [--generic|--private|--update-only]" >&2
     exit 2
 fi
 version=${ESTACAO_VERSION:-$(<VERSION)}
@@ -33,15 +33,25 @@ import json, re, sys
 from zipfile import ZipFile, ZIP_DEFLATED
 
 folder = Path(sys.argv[1])
+mode = sys.argv[2]
+def bundle(path, names):
+    with ZipFile(path, "w", ZIP_DEFLATED, compresslevel=6) as z:
+        for name in names:
+            z.write(folder / name, name)
+    with ZipFile(path) as z:
+        assert z.testzip() is None and z.namelist() == names
+        assert z.read("Estacao.exe") == (folder / "Estacao.exe").read_bytes()
+    print(f"Pacote Windows validado: {path}")
+
 update_path = folder.with_name(f"{folder.name}-atualizacao.zip")
-with ZipFile(update_path, "w", ZIP_DEFLATED, compresslevel=6) as z:
-    z.write(folder/"Estacao.exe", "Estacao.exe")
-with ZipFile(update_path) as z:
-    assert z.testzip() is None
-    assert z.namelist() == ["Estacao.exe"]
-    assert z.read("Estacao.exe") == (folder/"Estacao.exe").read_bytes()
-print(f"Atualização para instalações existentes: {update_path}")
-if sys.argv[2] == "--update-only":
+bundle(update_path, ["Estacao.exe"])
+if mode == "--update-only":
+    sys.exit(0)
+
+(folder / "Configurar.cmd").write_bytes(b'@echo off\r\nstart "" "%~dp0Estacao.exe" --setup\r\n')
+(folder / "LEIA-ME.txt").write_bytes(Path("README.md").read_text(encoding="utf-8").replace("\n", "\r\n").encode("utf-8-sig"))
+if mode == "--generic":
+    bundle(folder.with_name(f"{folder.name}-windows.zip"), ["Estacao.exe", "Configurar.cmd", "LEIA-ME.txt"])
     sys.exit(0)
 
 # Keep the existing BAT's working values byte-for-byte as text. The private
@@ -70,12 +80,8 @@ cfg = {
     "importLegacyPreferences": True
 }
 (folder / "station.json").write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n",encoding="utf-8")
-(folder / "Configurar.cmd").write_bytes(b'@echo off\r\nstart "" "%~dp0Estacao.exe" --setup\r\n')
-(folder / "LEIA-ME.txt").write_bytes(Path("README.md").read_text(encoding="utf-8").replace("\n", "\r\n").encode("utf-8-sig"))
-zip_path = folder.with_name(f"{folder.name}-windows.zip")
-with ZipFile(zip_path, "w", ZIP_DEFLATED, compresslevel=6) as z:
-    for name in ("Estacao.exe", "station.json", "Configurar.cmd", "LEIA-ME.txt"):
-        z.write(folder/name, name)
+zip_path = folder.with_name(f"{folder.name}-privado.zip")
+bundle(zip_path, ["Estacao.exe", "station.json", "Configurar.cmd", "LEIA-ME.txt"])
 with ZipFile(zip_path) as z:
     assert z.testzip() is None
     packaged = json.loads(z.read("station.json"))
@@ -83,6 +89,5 @@ with ZipFile(zip_path) as z:
     assert packaged["deviceId"] == "dshow:audio=" + device
     assert packaged["ffmpegPath"] == ffmpeg
     assert destination.encode() not in z.read("Estacao.exe")
-print(f"Pacote Windows validado: {zip_path}")
 print("Destino Icecast, fonte, FFmpeg e formato conferidos contra radio_init.bat.")
 PY

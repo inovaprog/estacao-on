@@ -89,3 +89,28 @@ func TestStationFallbackFromBAT(t *testing.T) {
 		t.Fatal("config not saved")
 	}
 }
+
+func TestStationForLaunchOnCleanInstallation(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "station.json")
+	legacy := filepath.Join(root, "settings.json")
+	if err := os.WriteFile(legacy, []byte(`{"deviceId":"dshow:audio=Outro dispositivo"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	fallback := func() (string, string, string) { return "", "", "" }
+	cfg, fresh, err := stationForLaunch(path, legacy, fallback)
+	if err != nil || !fresh || cfg.Destination != "" || cfg.DeviceID != "" || cfg.AutoTransmit || cfg.MigrateLegacy {
+		t.Fatalf("unexpected first setup: %+v, fresh=%t, err=%v", cfg, fresh, err)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatalf("first setup prematurely wrote station.json: %v", err)
+	}
+	cfg.DeviceID, cfg.Destination = "dshow:audio=Entrada de teste", "icecast://source:fixture@localhost:8000/live"
+	if err := writeStation(path, cfg); err != nil {
+		t.Fatal(err)
+	}
+	got, fresh, err := stationForLaunch(path, legacy, fallback)
+	if err != nil || fresh || got != cfg {
+		t.Fatalf("subsequent launch changed the saved setup: %+v, fresh=%t, err=%v", got, fresh, err)
+	}
+}

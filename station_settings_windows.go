@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -37,14 +38,16 @@ const (
 )
 
 type stationSettingsDialog struct {
-	n          *nativeUI
-	hwnd       uintptr
-	controls   map[int]uintptr
-	tab        int
-	status     string
-	err        bool
-	scanning   bool
-	scanResult chan []Device
+	n               *nativeUI
+	hwnd            uintptr
+	controls        map[int]uintptr
+	tab             int
+	status          string
+	err             bool
+	scanning        bool
+	scanResult      chan []Device
+	verifiedFFmpeg  string
+	verifiedSources []Device
 }
 
 var stationSettingsGroups = [][]int{{setName, setSource, setGain, setLogin, setOnOpen, setTheme, setScan}, {setURL, setFFmpeg, setShow, setBAT, setImport}, {setFolder}}
@@ -124,6 +127,10 @@ func (d *stationSettingsDialog) scan() {
 		return
 	}
 	device := strings.TrimPrefix(strings.TrimSpace(d.get(setSource)), "dshow:audio=")
+	if d.n.firstSetup {
+		device = ""
+	}
+	d.verifiedFFmpeg = f
 	h := d.hwnd
 	ch := d.scanResult
 	go func() { ch <- devicesFor(f, device); pPostMessage.Call(h, wmSettingsScan, 0, 0) }()
@@ -131,6 +138,7 @@ func (d *stationSettingsDialog) scan() {
 func (d *stationSettingsDialog) finishScan() {
 	select {
 	case devices := <-d.scanResult:
+		d.verifiedSources = devices
 		old := d.get(setSource)
 		h := d.controls[setSource]
 		send(h, cbResetContent, 0, 0)
@@ -144,7 +152,11 @@ func (d *stationSettingsDialog) finishScan() {
 		d.set(setSource, old)
 		d.scanning = false
 		pEnableWindow.Call(d.controls[setScan], 1)
-		d.feedback("Escolha a entrada no seletor. A transmissão atual não foi alterada.", false)
+		if d.n.firstSetup && !slices.ContainsFunc(devices, func(device Device) bool { return device.Driver == "dshow" }) {
+			d.feedback("Nenhuma entrada de áudio encontrada. Confira o dispositivo e o FFmpeg.", true)
+		} else {
+			d.feedback("Escolha a entrada de áudio na lista.", false)
+		}
 	default:
 	}
 }
@@ -196,9 +208,15 @@ func (d *stationSettingsDialog) save() {
 		d.feedback(e.Error(), true)
 		return
 	}
-	if findFFmpeg(stationFilePath(s.FFmpegPath, path)) == "" {
+	f := findFFmpeg(stationFilePath(s.FFmpegPath, path))
+	if f == "" {
 		d.changeTab(1)
 		d.feedback("FFmpeg não encontrado. Confira o caminho antes de salvar.", true)
+		return
+	}
+	if d.n.firstSetup && (d.scanning || d.verifiedFFmpeg != f || !slices.ContainsFunc(d.verifiedSources, func(device Device) bool { return device.ID == s.DeviceID && device.Driver == "dshow" })) {
+		d.changeTab(0)
+		d.feedback("Clique em Listar entradas e selecione uma fonte de áudio verificada.", true)
 		return
 	}
 	archive := stationFilePath(s.ArchiveDir, path)
@@ -215,6 +233,8 @@ func (d *stationSettingsDialog) save() {
 	if !n.setupOnly {
 		n.applyTheme(s.Theme == "dark", false)
 		msgbox(d.hwnd, "Configurações salvas em station.json. As alterações técnicas serão aplicadas quando você reabrir o Estação. A sessão atual continua ativa.", "Estação", 0x40)
+	} else if n.firstSetup {
+		msgbox(d.hwnd, "Configuração salva. Abra Estacao.exe para iniciar o aplicativo.", "Estação", 0x40)
 	} else {
 		msgbox(d.hwnd, "Configuração salva. O aplicativo anterior não foi interrompido. Feche-o antes de abrir o Estação.", "Estação", 0x40)
 	}
@@ -450,6 +470,9 @@ func (n *nativeUI) openStationSettings() {
 	}
 	d.changeTab(0)
 	d.feedback("Formato de áudio preservado: MP3 128 kbps, 44,1 kHz, estéreo.", false)
+	if n.firstSetup {
+		d.feedback("Primeira instalação. Preencha o destino Icecast e escolha uma entrada de áudio.", false)
+	}
 	if !n.setupOnly {
 		pEnableWindow.Call(n.hwnd, 0)
 	}
@@ -457,10 +480,10 @@ func (n *nativeUI) openStationSettings() {
 	pSetForeground.Call(hwnd)
 	pSetFocus.Call(d.controls[setName])
 }
-func runStationSetup(c *Controller) {
+func runStationSetup(c *Controller, first bool) {
 	pSetDPIAware.Call()
 	instance, _, _ := pGetModule.Call(0)
-	n := &nativeUI{c: c, instance: instance, dpi: 1, setupOnly: true, brushes: map[uintptr]uintptr{}, pens: map[uintptr]uintptr{}, controls: map[int]uintptr{}, enabled: map[int]bool{}, visible: map[int]bool{}}
+	n := &nativeUI{c: c, instance: instance, dpi: 1, setupOnly: true, firstSetup: first, brushes: map[uintptr]uintptr{}, pens: map[uintptr]uintptr{}, controls: map[int]uintptr{}, enabled: map[int]bool{}, visible: map[int]bool{}}
 	var work winRect
 	if ok, _, _ := pSystemParametersInfo.Call(0x0030, 0, uintptr(unsafe.Pointer(&work)), 0); ok != 0 {
 		n.dpi = math.Min(1, math.Min(float64(work.Right-work.Left)/690, float64(work.Bottom-work.Top)/535))
