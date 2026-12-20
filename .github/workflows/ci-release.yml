@@ -35,9 +35,26 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y ffmpeg
           fi
+      - name: Instalar FFmpeg no Windows
+        if: runner.os == 'Windows'
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          # Use the native binaries so cancelling FFmpeg closes its test pipes.
+          $tools = Join-Path $env:ChocolateyInstall 'lib\ffmpeg\tools'
+          if (Test-Path $tools) {
+            $ffmpeg = Get-ChildItem -Path $tools -Filter ffmpeg.exe -File -Recurse |
+              Where-Object { Test-Path (Join-Path $_.DirectoryName 'ffprobe.exe') } |
+              Select-Object -First 1
+            if (-not $ffmpeg) { throw 'Executáveis do FFmpeg não encontrados.' }
+            Add-Content -Path $env:GITHUB_PATH -Value $ffmpeg.DirectoryName -Encoding utf8
+            $env:Path = "$($ffmpeg.DirectoryName);$env:Path"
+          }
+          Get-Command ffmpeg, ffprobe -ErrorAction Stop
       - name: Executar testes
-        # YPT-11532 tracks the existing timeout in the simulated Icecast server.
-        run: go test -count=1 -skip '^TestIcecastLocalStream$' ./...
+        run: go test -count=1 -timeout 3m -v ./...
 
   release:
     name: Publicar versão estável
