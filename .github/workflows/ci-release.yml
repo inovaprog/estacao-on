@@ -13,6 +13,8 @@ permissions:
 jobs:
   test:
     name: Testes (${{ matrix.os }})
+    env:
+      CGO_ENABLED: '0'
     strategy:
       fail-fast: false
       matrix:
