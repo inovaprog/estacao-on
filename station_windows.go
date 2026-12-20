@@ -12,8 +12,15 @@ import (
 )
 
 func runStationWindows() {
+	args := os.Args[1:]
+	if len(args) > 0 && args[0] == "--apply-update" {
+		if err := applyStationUpdate(args[1:]); err != nil {
+			showAppError(err.Error())
+		}
+		return
+	}
 	setup := false
-	for _, arg := range os.Args[1:] {
+	for _, arg := range args {
 		if arg == "--setup" {
 			setup = true
 		}

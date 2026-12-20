@@ -119,3 +119,52 @@ gerados fora do Git.
 
 O FFmpeg é um pré-requisito externo; a versão procura o caminho
 configurado, o PATH e a instalação sob C:\ffmpeg.
+
+## Distribuição pelo GitHub Releases
+
+O botão **Verificar atualizações** consulta o manifesto da release estável
+mais recente de [Estação On](https://github.com/inovaprog/estacao-on/releases/latest).
+O executável é baixado do endereço da versão indicada no manifesto e
+validado usando a chave pública incluída no app. A consulta é pública e
+dispensa conta ou token do GitHub na rádio.
+
+A primeira instalação com esse recurso é feita substituindo apenas o
+executável. O mesmo pacote serve para várias emissoras. Cada instalação
+mantém seu próprio `station.json` e acervo fora do GitHub.
+
+Gere uma chave de assinatura Ed25519 uma vez e guarde-a fora do repositório.
+Use a mesma chave para preparar as versões seguintes.
+
+```sh
+umask 077
+openssl genpkey -algorithm ED25519 -out /caminho/seguro/estacao-release.pem
+./scripts/prepare-release.sh 7.3.0 /caminho/seguro/estacao-release.pem
+```
+
+Após aprovar o commit da versão, crie a tag correspondente e anexe à release
+os quatro arquivos gerados. O ZIP é para instalação manual. O atualizador
+usa o executável, o manifesto e a assinatura.
+
+```sh
+git tag v7.3.0
+git push origin v7.3.0
+gh release create v7.3.0 --verify-tag --draft \
+  dist/Estacao-v7.3.0/Estacao.exe \
+  dist/Estacao-v7.3.0/latest.json \
+  dist/Estacao-v7.3.0/latest.json.sig \
+  dist/Estacao-v7.3.0-atualizacao.zip
+```
+
+Publique o rascunho como a release estável mais recente depois da validação
+em Windows. Releases de teste e rascunhos ficam fora do canal estável.
+
+Para validar em uma instalação de teste no Windows, use dois builds com o
+mesmo canal e a mesma chave pública. Para usar um endereço de teste, passe
+`ESTACAO_UPDATE_URL` e `ESTACAO_UPDATE_PUBLIC_KEY` a `./build-windows.sh --update-only`.
+Instale o anterior, publique o mais
+recente no canal de teste e confirme que o botão oferece a atualização.
+Confira a retomada da gravação, da transmissão automática e do resgate de
+gravações anteriores. Repita com assinatura inválida, download interrompido
+e um executável de teste que encerre antes de sinalizar a inicialização.
+Nos dois primeiros casos, a rádio deve seguir aberta. No último, a versão
+anterior deve reabrir automaticamente.
