@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="radio-token" content="__CSRF_TOKEN__">
+<title>Rádio Liderança — Controle de áudio</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<main class="shell">
+<header class="top">
+  <div class="brand"><div class="logo" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><div><h1>Rádio Liderança</h1><p>Transmissor de áudio</p></div></div>
+  <div id="badge" class="status-badge"><i></i><span id="status-label">Pronto</span></div>
+</header>
+<div class="workspace">
+<div class="audio-controls">
+<section class="panel input-panel" aria-labelledby="meter-title">
+  <div class="panel-heading"><div><h2 id="meter-title">Nível de entrada</h2><p>Áudio antes do ajuste de ganho</p></div><span class="unit">dBFS</span></div>
+  <div class="meter-area">
+    <div class="meter-row">
+      <span class="channel" title="Canal esquerdo">L</span>
+      <div class="track" id="track-left" role="meter" aria-label="Nível esquerdo" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60"><div class="fill" id="fill-left"></div><div class="peak" id="peak-left"></div></div>
+      <output id="read-left" class="level-value">−∞</output>
+    </div>
+    <div class="meter-row">
+      <span class="channel" title="Canal direito">R</span>
+      <div class="track" id="track-right" role="meter" aria-label="Nível direito" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60"><div class="fill" id="fill-right"></div><div class="peak" id="peak-right"></div></div>
+      <output id="read-right" class="level-value">−∞</output>
+    </div>
+    <div class="scale"><span>−60</span><span>−48</span><span>−36</span><span>−24</span><span>−12</span><span>0</span></div>
+  </div>
+  <div class="meter-key"><span><i class="key green"></i>Nível normal</span><span><i class="key yellow"></i>Alto</span><span><i class="key red"></i>Próximo do limite</span></div>
+</section>
+<section class="panel gain-panel" aria-labelledby="gain-title">
+  <div class="panel-heading"><div><h2 id="gain-title">Ganho de transmissão</h2><p>Ajuste o volume sem interromper o áudio</p></div><div class="gain-value"><output id="gain-value">0.0</output><span>dB</span></div></div>
+  <div class="gain-control"><input type="range" min="-30" max="18" step="0.5" value="0" id="gain" aria-label="Ganho de transmissão"><button type="button" id="reset-gain" class="small-button">Zerar</button></div>
+  <div class="gain-scale"><span>−30 dB</span><span>0 dB</span><span>+18 dB</span></div>
+  <div class="output-level"><span>Saída após ganho</span><div class="output-track"><div id="output-fill"></div></div><output id="output-read">−∞ dBFS</output></div>
+  <div id="clipping" class="clip-warning" hidden>O nível está saturando. Reduza o ganho para evitar distorção.</div>
+</section>
+</div>
+<aside class="panel session-panel" aria-labelledby="source-title">
+  <div class="panel-heading"><div><h2 id="source-title">Fonte de áudio</h2><p>Escolha a entrada da transmissão</p></div><button type="button" id="refresh" class="small-button">Atualizar</button></div>
+  <select id="device" aria-label="Fonte de áudio"><option>Carregando entradas...</option></select>
+  <div class="actions"><button id="stream" type="button" class="primary-button"><i></i><span id="stream-label">Transmitir</span></button><button id="stop" type="button" class="stop-button" hidden>Parar sessão</button></div>
+  <p id="message" class="message" role="status">Carregando...</p>
+  <p class="saved-settings">Fonte e ganho salvos automaticamente.</p>
+  <div id="autostart-panel" class="startup-settings" hidden><h3>Inicialização automática</h3><label class="auto-option"><input type="checkbox" id="autostart"><span>Iniciar com Windows e transmitir ao abrir</span></label><p>Ao abrir manualmente ou entrar no Windows, transmite com a fonte, ganho e destino salvos. Se a rede não estiver pronta, tenta novamente.</p></div>
+  <details class="settings"><summary>Configuração Icecast</summary><p id="destination-status"></p><label for="destination">URL de transmissão (opcional)</label><input id="destination" type="password" placeholder="icecast://usuário:senha@servidor:porta/mount" autocomplete="off" spellcheck="false"><p class="help">Deixe em branco para utilizar o destino do arquivo radio_init.bat, se encontrado. A URL digitada fica apenas na memória durante esta execução.</p></details>
+</aside>
+</div>
+<footer><span>MP3 · 128 kbps · 44,1 kHz · Estéreo</span><button type="button" id="quit" class="quit">Encerrar aplicativo</button></footer>
+</main>
+</body>
+</html>

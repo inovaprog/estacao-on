@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Estação — Protótipo de interface</title>
+<style>
+:root {
+  color-scheme:light; --bg:#eef1f4;--surface:#fafbfc;--panel:#fff;--line:#e0e5e9;
+  --text:#18262d;--muted:#5a6872;--faint:#77858e;--accent:#176657;--accent-hover:#104d41;
+  --accent-soft:#e7f4ed;--live:#15804e;--red:#b92834;--red-soft:#fbedee;--warning:#99621b;
+  --input:#fff;--hover:#f1f4f6;--shadow:0 18px 60px #263b4a10;
+  --meter-bg:#18292e;--meter-track:#31454a;--meter-green:#55d5a4;--meter-tick:#9dafb3;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;font-size:14px;color:var(--text);background:var(--bg)}
+body{line-height:1.45}
+body.dark{
+ color-scheme:dark;--bg:#182024;--surface:#20292e;--panel:#263238;--line:#3a474e;
+ --text:#f1f5f5;--muted:#afbec5;--faint:#99a9b0;--accent:#63d6ae;--accent-hover:#89e5c4;
+ --accent-soft:#28453b;--live:#70e0a8;--red:#f39b9f;--red-soft:#452e32;--warning:#eac083;
+ --input:#202b31;--hover:#314047;--shadow:0 18px 60px #0002;
+ --meter-bg:#152226;--meter-track:#34474c;--meter-green:#5be4b0;--meter-tick:#a4b7bb;
+}
+button,input,select{font:inherit}
+button{cursor:pointer;color:var(--text)}
+button:disabled{opacity:.52;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button,select,input:not([type=range]):not([type=checkbox]){border:1px solid var(--line);border-radius:6px;min-height:36px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:0 13px;background:var(--panel);font-weight:550;transition:background .12s,border-color .12s}
+button:hover:not(:disabled){background:var(--hover)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+body.dark button.primary{color:#102d22}
+button.primary:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}
+button.danger{color:var(--red);background:var(--panel);border-color:color-mix(in srgb,var(--red),var(--line) 76%)}
+button.danger:hover:not(:disabled){background:var(--red-soft)}
+button.subtle{border-color:transparent;background:transparent}
+button.subtle:hover{background:var(--hover)}
+button.large{min-height:44px;font-size:14px}
+button.iconbutton{width:38px;flex:none;padding:0}
+button.block{width:100%}
+h1,h2,h3,p{margin:0}
+h1{font-size:30px;letter-spacing:-.8px;line-height:1.2;font-weight:650}
+h2{font-size:17px;font-weight:650;letter-spacing:-.15px}
+h3{font-size:15px;font-weight:650}
+small,.small{font-size:12px;color:var(--muted)}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+.app{min-height:100vh;display:flex;flex-direction:column}
+.titlebar{height:54px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:var(--surface);padding:0 27px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:15px;white-space:nowrap}
+.brand-mark{height:28px;width:28px;background:var(--accent);color:#fff;border-radius:7px;display:flex;align-items:center;justify-content:center;gap:2.5px}
+body.dark .brand-mark{color:#173b2e}
+.brand-mark b{width:2.7px;height:10px;background:currentColor;border-radius:3px}
+.brand-mark b:nth-child(2){height:17px}.brand-mark b:nth-child(3){height:13px}.brand-mark b:nth-child(4){height:7px}
+.brand-name{font-size:17px;letter-spacing:-.35px}.app-description{font-size:12px;font-weight:400;color:var(--muted);border-left:1px solid var(--line);padding-left:11px}
+.title-actions{display:flex;align-items:center;gap:5px}
+.ico{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex:none;line-height:1;font-family:"Segoe UI Symbol","Arial",sans-serif;font-weight:400;font-size:18px;font-variant-emoji:text}
+.ico.gear{position:relative}
+.ico.gear:before{content:"";width:17px;height:17px;border-radius:50%;background:repeating-conic-gradient(currentColor 0 20deg,transparent 20deg 45deg);mask:radial-gradient(circle,transparent 0 5px,#000 5.5px)}
+.ico.gear:after{content:"";position:absolute;width:11px;height:11px;border:1.8px solid currentColor;border-radius:50%}
+.ico.stop:after{content:"";width:10px;height:10px;border-radius:1px;background:currentColor}
+.ico.play:after{content:"";border:6px solid transparent;border-left:9px solid currentColor;border-right:0}
+.ico.download{position:relative}
+.ico.download:before{content:"";width:14px;height:4px;border:1.6px solid currentColor;border-top:0;border-radius:0 0 2px 2px;position:absolute;bottom:2px}
+.ico.download:after{content:"↓";font:bold 20px/15px Arial;position:absolute;top:0}
+.ico.mic{position:relative}
+.ico.mic:before{content:"";width:6px;height:11px;border:1.6px solid currentColor;border-radius:5px;position:absolute;top:0}
+.ico.mic:after{content:"";width:12px;height:9px;border:1.6px solid currentColor;border-top:0;border-radius:0 0 8px 8px;position:absolute;top:7px}
+.dot{width:9px;height:9px;display:inline-block;border-radius:50%;background:currentColor;flex:none}
+.dot.record{background:#c9484f;color:#c9484f}
+body.dark .dot.record{background:#f48c92}
+.main{width:min(1260px,100%);margin:auto;padding:29px 36px 25px;flex:1;display:flex;flex-direction:column;justify-content:center}
+.heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}
+.heading>div:first-child{min-width:0}.heading h1{overflow-wrap:anywhere}
+.heading p{margin-top:6px;font-size:14px;color:var(--muted)}
+.clock{text-align:right;color:var(--muted);font-size:12px;white-space:nowrap}
+.clock strong{display:block;color:var(--text);font-size:21px;font-weight:600;letter-spacing:.2px;font-variant-numeric:tabular-nums}
+.dashboard{display:grid;grid-template-columns:minmax(280px,.82fr) minmax(0,1.72fr);gap:17px;align-items:stretch}
+.left-col{display:grid;grid-template-rows:auto 1fr;gap:15px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 2px #00000004;padding:20px;min-width:0}
+.card-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card-header .muted{font-size:12px}
+.status-row{display:flex;align-items:center;gap:12px;margin:15px 0 4px}
+.status-symbol{height:41px;width:41px;border-radius:9px;display:grid;place-items:center;color:var(--live);background:var(--accent-soft);flex:none}
+.status-symbol .signal{position:relative;display:grid;place-items:center;width:26px;height:26px}
+.signal:after{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px color-mix(in srgb,currentColor,transparent 82%)}
+.signal:before{content:"";width:23px;height:23px;border:1.6px solid currentColor;border-radius:50%;position:absolute;border-top-color:transparent;border-bottom-color:transparent}
+.status-title{font-size:26px;font-weight:650;line-height:1.15;letter-spacing:-.55px;color:var(--live)}
+.status-title.off{color:var(--muted)}.status-title.wait{color:var(--warning)}
+.status-symbol.off{background:var(--hover);color:var(--muted)}
+.status-symbol.wait{background:var(--hover);color:var(--warning)}
+.stream-copy{font-size:13px;color:var(--muted);margin:0 0 15px 53px}
+.elapsed{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.record-card{display:flex;flex-direction:column}
+.rec-label{display:flex;align-items:center;gap:8px;margin-top:13px;font-size:19px;font-weight:650}
+.rec-label .dot{box-shadow:0 0 0 4px color-mix(in srgb,#c9484f,transparent 86%);margin-left:4px}
+.rec-period{font-size:13px;color:var(--muted);margin:6px 0 14px}
+.space-info{border-top:1px solid var(--line);padding-top:13px;margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.space-title{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px}
+.space-icon{width:14px;height:10px;display:inline-block;border:1.4px solid currentColor;border-radius:2px;position:relative}
+.space-icon:after{content:"";position:absolute;right:2px;bottom:1px;background:currentColor;width:2px;height:2px;border-radius:50%}
+.space-free{font-size:12px;font-weight:600}
+.audio-card{display:flex;flex-direction:column;gap:16px;padding:21px 24px}
+.audio-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.source{display:flex;align-items:center;gap:9px;text-align:right;color:var(--muted);font-size:12px;max-width:300px}
+.source .ico{color:var(--accent)}
+.source span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meter-panel{background:var(--meter-bg);border-radius:8px;padding:15px 17px 13px;color:#f5faf9;display:flex;flex-direction:column;gap:9px}
+.meter-caption{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#d2dfdf}
+.meter-caption span:last-child{font-size:11px;color:var(--meter-tick)}
+.meter-row{display:grid;grid-template-columns:16px minmax(0,1fr) 46px;align-items:center;gap:9px}
+.channel-label{font-size:12px;font-weight:600;color:#b9cbd0;text-align:center}
+.meter-segments{display:grid;grid-template-columns:repeat(40,minmax(0,1fr));gap:3px;height:28px;position:relative;min-width:0}
+.segment{background:var(--meter-track);border-radius:1.5px;transition:background .12s}
+.segment.on{background:var(--meter-green)}
+.segment.on.warn{background:#f3c363}
+.segment.on.critical{background:#f3867f}
+.peak{position:absolute;top:-2px;bottom:-2px;width:2px;background:#e0f4e8;opacity:.85;transition:left .17s linear;left:65%}
+.levelnum{font-size:13px;font-weight:600;color:#e4edeb;text-align:right;font-variant-numeric:tabular-nums}
+.scale{display:flex;justify-content:space-between;color:var(--meter-tick);font-size:10px;font-variant-numeric:tabular-nums;margin:0 55px 0 25px}
+.slider-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.slider-head h2{font-size:16px}
+.gain-tools{display:flex;align-items:center;gap:10px}.gain-tools .subtle{min-height:30px;font-size:12px;color:var(--muted);padding:0 7px}
+.gain-value{font-size:24px;color:var(--accent);font-weight:650;letter-spacing:-.7px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.volume-block{display:flex;flex-direction:column;gap:7px;flex:1;justify-content:center}
+.volume-control{display:flex;align-items:center;gap:11px}
+.volume-control button{height:36px;width:36px;flex:none;font-weight:400;font-size:19px;padding:0}
+.volume-track{min-width:0;flex:1}
+.slider{width:100%;height:27px;margin:0;appearance:none;background:transparent;cursor:pointer;display:block}
+.slider::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(to right,var(--accent) 0 var(--pct),var(--line) var(--pct) 100%)}
+.slider::-webkit-slider-thumb{appearance:none;width:19px;height:19px;border:1.5px solid var(--accent);background:var(--panel);border-radius:50%;margin-top:-7px;box-shadow:inset 0 0 0 4px var(--panel),inset 0 0 0 10px var(--accent)}
+.slider::-moz-range-track{height:5px;background:var(--line);border-radius:5px}
+.slider::-moz-range-progress{height:5px;background:var(--accent);border-radius:5px}
+.slider::-moz-range-thumb{height:17px;width:17px;border:1.5px solid var(--accent);border-radius:50%;background:var(--panel)}
+.slider-range{display:flex;color:var(--muted);font-size:11px;justify-content:space-between;position:relative;padding:0 47px;margin-top:-5px}
+.slider-range span:nth-child(2){position:absolute;left:calc(47px + (100% - 94px)*.625);transform:translateX(-50%)}
+.output{border-top:1px solid var(--line);padding-top:15px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:9px;margin-top:auto}
+.output-label{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text);font-weight:550}
+.audio-health{font-size:12px;display:flex;align-items:center;gap:6px;color:var(--live);font-weight:550;white-space:nowrap}
+.audio-health .dot{width:7px;height:7px}
+.audio-health.warn{color:var(--red)}
+.output-meter{grid-column:1/-1;display:flex;align-items:center;gap:11px}
+.output-track{height:8px;border-radius:6px;background:var(--line);flex:1;overflow:hidden}
+.output-fill{height:100%;width:65%;background:var(--accent);border-radius:6px;transition:width .18s linear}
+.output-fill.warn{background:var(--red)}
+.output-num{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;width:61px;text-align:right}
+.footer{max-width:1260px;width:100%;padding:0 36px 20px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.footer-demo{display:flex;align-items:center;gap:7px}
+.footer-demo .dot{width:7px;height:7px;background:var(--faint)}
+.footer .link-button{padding:0 3px;min-height:24px;font-size:12px;color:var(--muted);border:0;background:transparent;gap:4px}
+/* Fluent-style dialog, using controls that map to WinUI's standard XAML elements. */
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);width:min(620px,calc(100% - 32px));padding:0;box-shadow:0 18px 80px #152b3850;max-height:calc(100dvh - 28px);overflow:auto}
+dialog::backdrop{background:#12262f67}
+.dialog-header{padding:21px 24px 16px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.dialog-header h2{font-size:23px;letter-spacing:-.45px;margin-top:1px}
+.dialog-header p{margin-top:5px;font-size:13px;color:var(--muted)}
+.dialog-header .close{font-size:24px;font-weight:300;margin:-7px -9px 0 0}
+.dialog-body{padding:0 24px 18px}
+.shortcuts{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:2px 0 16px}
+.shortcuts>span{font-size:12px;color:var(--muted);margin-right:5px}
+.shortcuts button{font-size:13px;min-height:34px}
+.shortcuts button.active{color:var(--accent);background:var(--accent-soft);border-color:var(--accent)}
+.period-card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:15px;margin-bottom:13px;display:grid;grid-template-columns:65px minmax(140px,1.35fr) minmax(65px,.7fr) minmax(65px,.7fr);gap:10px;align-items:center}
+.period-card .col-title{font-size:12px;color:var(--muted)}
+.period-card .row-title{font-size:14px;font-weight:650}
+select,input:not([type=range]):not([type=checkbox]){display:block;width:100%;height:38px;min-width:0;background:var(--input);color:var(--text);padding:0 10px;border-color:var(--line);border-bottom-color:color-mix(in srgb,var(--muted),var(--line) 64%);font-size:14px}
+select{padding-right:5px}
+input[type=date]{font-variant-numeric:tabular-nums}
+.date-shell{position:relative;min-width:0}
+.date-shell .date-text{display:none}
+.date-shell.formatted .date-text{display:block;position:absolute;left:11px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:14px;font-variant-numeric:tabular-nums}
+.date-shell.formatted input::-webkit-datetime-edit{color:transparent}
+.date-shell.formatted input{cursor:pointer}
+.period-summary{background:var(--accent-soft);border-radius:7px;color:var(--accent);padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;margin-bottom:13px}
+.summary-kind{font-size:12px;font-weight:500}
+.info{padding:11px 13px;display:flex;align-items:flex-start;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:7px;font-size:12px;color:var(--muted);line-height:1.45;min-height:42px}
+.info.error{color:var(--red);background:var(--red-soft);border-color:color-mix(in srgb,var(--red),var(--line) 78%)}
+.info.success{color:var(--accent);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent),var(--line) 78%)}
+.info .info-icon{display:grid;place-items:center;border:1.5px solid currentColor;width:15px;height:15px;border-radius:50%;flex:none;font-weight:700;line-height:1;font-size:11px;margin-top:1px}
+.info-text{overflow-wrap:anywhere}
+.dialog-footer{display:flex;align-items:center;gap:9px;justify-content:flex-end;padding:15px 24px;background:var(--surface);border-top:1px solid var(--line)}
+.dialog-footer button{min-width:98px;min-height:40px}
+.dialog-footer button.primary{min-width:172px}
+.settings-dialog{width:min(650px,calc(100% - 32px))}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 24px;margin-bottom:17px}
+.tabs button{border:0;border-radius:0;min-height:40px;color:var(--muted);background:none;padding:0 13px;border-bottom:2px solid transparent}
+.tabs button.active{color:var(--text);border-bottom-color:var(--accent);font-weight:650}
+.settings-section[hidden]{display:none}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:13px;font-size:13px;font-weight:550}
+.field small{font-weight:400}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.settings-row{padding:13px 0;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.settings-row strong{font-size:13px;font-weight:600;display:block}
+.settings-row small{display:block;margin-top:3px}
+.switch{position:relative;width:42px;height:23px;display:inline-flex;flex:none}
+.switch input{position:absolute;opacity:0;width:42px;height:23px;margin:0;cursor:pointer}
+.switch .switch-track{width:100%;height:100%;background:var(--hover);border:1px solid var(--faint);border-radius:20px;pointer-events:none}
+.switch .switch-track:before{content:"";position:absolute;width:15px;height:15px;background:var(--muted);border-radius:50%;top:4px;left:4px;transition:transform .14s}
+.switch input:checked+.switch-track{background:var(--accent);border-color:var(--accent)}
+.switch input:checked+.switch-track:before{background:#fff;transform:translateX(19px)}
+.switch input:focus-visible+.switch-track{outline:2px solid var(--accent);outline-offset:3px}
+.settings-section .info{margin-top:6px}
+.file-note{font-size:12px;color:var(--muted);padding-top:10px}
+.settings-footer{justify-content:space-between}
+.settings-footer>div{display:flex;gap:9px}
+.settings-footer .export-btn{min-width:0;font-size:12px}
+.confirm-dialog{width:min(450px,calc(100% - 32px))}
+.confirm-dialog .dialog-body{font-size:14px;color:var(--muted);padding-top:0;padding-bottom:24px}
+.confirm-dialog .dialog-footer .danger{min-width:150px;background:var(--red-soft);border-color:var(--red)}
+.toast{position:fixed;right:22px;bottom:22px;max-width:380px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:13px 16px;box-shadow:var(--shadow);z-index:20;font-size:13px;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.show{opacity:1;transform:translateY(0)}
+@media(max-height:710px) and (min-width:800px){
+ .titlebar{height:48px;flex:none}.main{padding-top:16px;padding-bottom:14px}.heading{margin-bottom:14px}
+ .dashboard{gap:13px}.left-col{gap:12px}.card{padding:16px}.audio-card{padding:16px 20px;gap:13px}
+ .status-row{margin-top:11px}.stream-copy{margin-bottom:12px}.rec-label{margin-top:10px}.rec-period{margin-bottom:11px}.space-info{margin-top:11px;padding-top:10px}.output{padding-top:10px}
+ .footer{padding-bottom:10px}.meter-segments{height:24px}
+}
+@media(max-width:820px){
+ .titlebar{padding:0 16px}.app-description{display:none}.main{padding:22px 20px;justify-content:flex-start}
+ .dashboard{grid-template-columns:1fr}.left-col{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto}.audio-card{grid-row:1}
+ .footer{padding:0 20px 15px}
+}
+@media(max-width:500px){
+ .titlebar{height:52px;padding:0 12px}.title-actions button{padding:0 8px}.title-actions .theme-label{display:none}
+ .left-col{grid-template-columns:1fr}.heading h1{font-size:25px}.heading{align-items:flex-start}.clock{font-size:10px}.clock strong{font-size:17px}
+ .main{padding:18px 13px}.audio-card{padding:15px;gap:14px}.meter-segments{gap:2px;height:22px}.meter-panel{padding:13px 10px}
+ .source{max-width:43%;font-size:11px}.gain-value{font-size:21px}.gain-tools{gap:2px}.gain-tools .subtle{font-size:11px;padding:0 4px}.slider-head h2{font-size:14px}.period-card{grid-template-columns:1fr 1fr;gap:8px}.period-card .col-title{display:none}.period-card .row-title{grid-column:1/-1}.period-card .date-shell{grid-column:1/-1}
+ .dialog-body{padding-left:16px;padding-right:16px}.dialog-header,.dialog-footer{padding-left:16px;padding-right:16px}.settings-footer{flex-wrap:wrap;justify-content:flex-end}
+ .field-grid{grid-template-columns:1fr;gap:0}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="titlebar">
+ <div class="brand"><span class="brand-mark" aria-hidden="true"><b></b><b></b><b></b><b></b></span><span class="brand-name">Estação</span><span class="app-description">Transmissor e gravador</span></div>
+ <div class="title-actions">
+   <button id="themeBtn" class="subtle" type="button" aria-label="Alternar tema"><span class="ico" id="themeIcon" aria-hidden="true">☾</span><span class="theme-label" id="themeLabel">Tema escuro</span></button>
+   <button id="settingsBtn" class="subtle" type="button"><span class="ico gear" aria-hidden="true"></span>Configurações</button>
+ </div>
+</header>
+<main class="main">
+ <div class="heading">
+   <div><h1 id="stationName">Rádio Liderança</h1></div>
+   <div class="clock" aria-hidden="true"><strong id="clock">20:30</strong><span id="today">19 de dezembro</span></div>
+ </div>
+ <div class="dashboard">
+  <div class="left-col">
+   <section class="card stream-card" aria-labelledby="stream-heading">
+    <div class="card-header"><h2 id="stream-heading">Transmissão</h2><span class="elapsed" id="elapsed" title="Tempo de transmissão">00:42:18</span></div>
+    <div class="status-row">
+      <span class="status-symbol" id="streamSymbol"><span class="signal" aria-hidden="true"></span></span>
+      <div class="status-title" id="streamStatus" role="status">No ar</div>
+    </div>
+    <p class="stream-copy" id="streamCopy">Conexão estável</p>
+    <button id="streamBtn" class="block large danger" type="button"><span class="ico stop" aria-hidden="true"></span><span>Parar transmissão</span></button>
+   </section>
+   <section class="card record-card" aria-labelledby="record-heading">
+    <div class="card-header"><h2 id="record-heading">Gravações</h2><span class="muted">MP3</span></div>
+    <div class="rec-label"><span class="dot record" aria-hidden="true"></span> Gravando</div>
+    <p class="rec-period" id="retentionText">Histórico dos últimos 30 dias</p>
+    <button id="recoverBtn" type="button" class="primary block large"><span class="ico download" aria-hidden="true"></span>Resgatar gravação</button>
+    <div class="space-info"><span class="space-title"><i class="space-icon" aria-hidden="true"></i> Espaço em disco</span><span class="space-free num">84 GB livres</span></div>
+   </section>
+  </div>
+  <section class="card audio-card" aria-labelledby="audio-heading">
+   <div class="audio-head"><h2 id="audio-heading">Áudio</h2><div class="source" title="Fonte de áudio"><span class="ico mic" aria-hidden="true"></span><span id="sourceName">Microfone (USB Audio CODEC)</span></div></div>
+   <div class="meter-panel" aria-label="Medidores de entrada estéreo simulados">
+    <div class="meter-caption"><span>Nível de entrada</span><span>dBFS</span></div>
+    <div class="meter-row"><span class="channel-label">L</span><div class="meter-segments" id="meterL" aria-hidden="true"></div><div class="levelnum" id="levelL">−20.4</div></div>
+    <div class="meter-row"><span class="channel-label">R</span><div class="meter-segments" id="meterR" aria-hidden="true"></div><div class="levelnum" id="levelR">−22.1</div></div>
+    <div class="scale"><span>−60</span><span>−48</span><span>−36</span><span>−24</span><span>−12</span><span>0</span></div>
+   </div>
+   <div class="volume-block">
+    <div class="slider-head"><h2>Volume da transmissão</h2><div class="gain-tools"><button class="subtle" id="resetGain" title="Restaurar o ganho para 0 dB" type="button">Restaurar</button><output id="gainLabel" class="gain-value" for="gain">+6.0 dB</output></div></div>
+    <div class="volume-control">
+      <button id="minus" aria-label="Diminuir volume" type="button">−</button>
+      <div class="volume-track"><input id="gain" class="slider" aria-label="Volume da transmissão em decibéis" type="range" min="-30" max="18" step="0.5" value="6" style="--pct:75%"></div>
+      <button id="plus" aria-label="Aumentar volume" type="button">+</button>
+    </div>
+    <div class="slider-range" aria-hidden="true"><span>−30 dB</span><span>0</span><span>+18 dB</span></div>
+   </div>
+   <div class="output">
+     <span class="output-label">Nível de saída</span><span class="audio-health" id="audioHealth"><span class="dot"></span><span id="healthText">Áudio normal</span></span>
+     <div class="output-meter"><div class="output-track" aria-hidden="true"><div class="output-fill" id="outputFill"></div></div><div class="output-num" id="outputNum">−14.4 dB</div></div>
+   </div>
+  </section>
+ </div>
+</main>
+<footer class="footer"><span class="footer-demo"><span class="dot"></span>Protótipo interativo · dados simulados</span><span id="audioFormat">MP3 · 128 kbps · 44,1 kHz · Estéreo</span></footer>
+</div>
+
+<dialog id="recoverDialog" aria-labelledby="recover-title">
+ <div class="dialog-header"><div><h2 id="recover-title">Resgatar gravação</h2><p>Escolha a data e o horário do trecho que deseja salvar.</p></div><button class="subtle iconbutton close" data-close="recoverDialog" aria-label="Fechar" type="button">×</button></div>
+ <div class="dialog-body">
+   <div class="shortcuts"><span>Últimos</span><button data-range="15" class="active" type="button">15 minutos</button><button data-range="60" type="button">1 hora</button><button data-range="120" type="button">2 horas</button></div>
+   <div class="period-card">
+    <span></span><span class="col-title">Data</span><span class="col-title">Hora</span><span class="col-title">Minuto</span>
+    <span class="row-title">Início</span><div class="date-shell"><input aria-label="Data inicial" type="date" id="startDate" required><span class="date-text" aria-hidden="true"></span></div><select id="startHour" aria-label="Hora inicial"></select><select id="startMinute" aria-label="Minuto inicial"></select>
+    <span class="row-title">Fim</span><div class="date-shell"><input aria-label="Data final" type="date" id="endDate" required><span class="date-text" aria-hidden="true"></span></div><select id="endHour" aria-label="Hora final"></select><select id="endMinute" aria-label="Minuto final"></select>
+   </div>
+   <div class="period-summary"><span id="duration">Duração: 15 minutos</span><span class="summary-kind">Arquivo MP3</span></div>
+   <div class="info" id="recoverInfo" role="status"><span class="info-icon">i</span><span class="info-text">O arquivo será salvo diretamente na Área de Trabalho.</span></div>
+ </div>
+ <div class="dialog-footer"><button data-close="recoverDialog" type="button">Cancelar</button><button id="saveAudio" class="primary" type="button"><span class="ico download" aria-hidden="true"></span><span>Salvar MP3</span></button></div>
+</dialog>
+
+<dialog class="settings-dialog" id="settingsDialog" aria-labelledby="settings-title">
+ <div class="dialog-header"><div><h2 id="settings-title">Configurações</h2><p>Personalize a instalação da emissora.</p></div><button data-close="settingsDialog" class="subtle iconbutton close" aria-label="Fechar" type="button">×</button></div>
+ <div class="tabs" role="tablist" aria-label="Seções de configuração">
+  <button class="active" role="tab" aria-selected="true" aria-controls="general" data-tab="general" type="button">Geral</button><button role="tab" aria-selected="false" aria-controls="broadcast" data-tab="broadcast" type="button">Transmissão</button><button role="tab" aria-selected="false" aria-controls="recordings" data-tab="recordings" type="button">Gravações</button>
+ </div>
+ <div class="dialog-body">
+  <section class="settings-section" role="tabpanel" id="general">
+   <label class="field">Nome da rádio<input id="stationField" placeholder="Nome da rádio" maxlength="80"></label>
+   <label class="field">Fonte de áudio<select id="deviceField"><option>Microfone (USB Audio CODEC)</option><option>Entrada de linha (Realtek Audio)</option><option>Microfone padrão do Windows</option></select></label>
+   <div class="settings-row"><div><strong>Iniciar com o Windows</strong><small>O aplicativo inicia junto com a sessão do computador.</small></div><label class="switch"><input id="autostartField" type="checkbox" aria-label="Iniciar com o Windows"><span class="switch-track"></span></label></div>
+   <div class="settings-row"><div><strong>Transmitir ao abrir</strong><small>Começar automaticamente ao iniciar o aplicativo.</small></div><label class="switch"><input id="autoBroadcastField" type="checkbox" aria-label="Transmitir ao abrir"><span class="switch-track"></span></label></div>
+   <div class="settings-row"><div><strong>Aparência</strong><small>Escolha o tema para operar no estúdio.</small></div><select id="themeField" aria-label="Aparência" style="width:125px"><option value="light">Claro</option><option value="dark">Escuro</option></select></div>
+  </section>
+  <section class="settings-section" role="tabpanel" id="broadcast" hidden>
+   <label class="field">Endereço do servidor Icecast<input id="serverField" type="text" placeholder="servidor.exemplo:8000"></label>
+   <label class="field">Mountpoint<input id="mountField" placeholder="/live"></label>
+   <div class="field-grid"><label class="field">Qualidade da transmissão<select id="bitrateField"><option value="96">96 kbps</option><option value="128">128 kbps</option><option value="192">192 kbps</option></select></label><label class="field">Formato<input value="MP3 · 44,1 kHz · Estéreo" readonly></label></div>
+   <div class="info"><span class="info-icon">i</span><span>Prévia de configuração técnica. Não insira senhas reais; nenhuma conexão é feita neste protótipo.</span></div>
+  </section>
+  <section class="settings-section" role="tabpanel" id="recordings" hidden>
+   <label class="field">Pasta das gravações<input id="folderField" type="text"></label>
+   <div class="field-grid"><label class="field">Manter gravações por<select id="retentionField"><option value="7">7 dias</option><option value="15">15 dias</option><option value="30">30 dias</option><option value="60">60 dias</option></select></label><label class="field">Qualidade da gravação<select id="recordBitrateField"><option value="64">64 kbps</option><option value="96">96 kbps</option><option value="128">128 kbps</option><option value="192">192 kbps</option></select></label></div>
+   <div class="settings-row"><div><strong>Espaço estimado</strong><small>Gravação contínua de 24 horas por dia.</small></div><strong id="archiveEstimate" class="num">41,5 GB</strong></div>
+   <div class="info"><span class="info-icon">i</span><span>As gravações mais antigas serão removidas automaticamente. O áudio resgatado na Área de Trabalho não será excluído.</span></div>
+  </section>
+  <p class="file-note">Configuração externa: station.json · exportação somente para avaliação.</p>
+ </div>
+ <div class="dialog-footer settings-footer"><button class="export-btn" id="exportConfig" type="button"><span class="ico download" aria-hidden="true"></span>Exportar JSON</button><div><button data-close="settingsDialog" type="button">Cancelar</button><button id="saveSettings" class="primary" type="button">Salvar configurações</button></div></div>
+</dialog>
+
+<dialog id="stopDialog" class="confirm-dialog" aria-labelledby="stop-title">
+ <div class="dialog-header"><h2 id="stop-title">Parar transmissão?</h2><button data-close="stopDialog" class="subtle iconbutton close" aria-label="Fechar" type="button">×</button></div>
+ <p class="dialog-body">Os ouvintes ficarão sem o sinal pela internet. A gravação local continuará normalmente.</p>
+ <div class="dialog-footer"><button data-close="stopDialog" type="button">Continuar no ar</button><button id="confirmStop" class="danger" type="button">Parar transmissão</button></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(() => {
+"use strict";
+const $=id=>document.getElementById(id);
+const defaults={station:"Rádio Liderança",device:"Microfone (USB Audio CODEC)",autostart:true,autoBroadcast:true,theme:"light",gain:6,server:"servidor.exemplo:8000",mount:"/live",bitrate:128,folder:"%LOCALAPPDATA%\\Estacao\\Gravacoes",retention:30,recordBitrate:128};
+let cfg={...defaults};try{cfg={...cfg,...JSON.parse(localStorage.getItem("estacao-preview-v1")||"{}")}}catch{}
+let streaming=true,connecting=false,started=Date.now()-42*60*1000-18*1000, toastTimer, exportTimer, recovering=false;
+const persist=()=>{try{localStorage.setItem("estacao-preview-v1",JSON.stringify(cfg))}catch{}};
+const pad=n=>String(n).padStart(2,"0");
+const dateString=t=>[t.getFullYear(),pad(t.getMonth()+1),pad(t.getDate())].join("-");
+const formatDb=n=>(n<0?"−":n>0?"+":"")+Math.abs(n).toFixed(1);
+const showToast=text=>{const t=$("toast");t.textContent=text;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),3500)};
+function setTheme(theme,update=true){document.body.classList.toggle("dark",theme==="dark");$("themeIcon").textContent=theme==="dark"?"☼":"☾";$("themeLabel").textContent=theme==="dark"?"Tema claro":"Tema escuro";if(update){cfg.theme=theme;persist()}}
+$("themeBtn").onclick=()=>setTheme(cfg.theme==="light"?"dark":"light");
+function refreshConfig(){ $("stationName").textContent=cfg.station; $("sourceName").textContent=cfg.device;$("sourceName").title=cfg.device;$("retentionText").textContent="Histórico dos últimos "+cfg.retention+" dias";$("audioFormat").textContent="MP3 · "+cfg.bitrate+" kbps · 44,1 kHz · Estéreo";setTheme(cfg.theme,false);setGain(cfg.gain,false)}
+function tickTime(){const now=new Date();$("clock").textContent=now.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});$("today").textContent=now.toLocaleDateString("pt-BR",{day:"2-digit",month:"long"});const n=Math.max(0,Math.floor((Date.now()-started)/1000));$("elapsed").textContent=streaming?pad(Math.floor(n/3600))+":"+pad(Math.floor(n/60)%60)+":"+pad(n%60):"—"}
+tickTime();setInterval(tickTime,1000);
+function setStreamState(state){streaming=state==="on";connecting=state==="wait";const s=$("streamStatus"),sym=$("streamSymbol"),b=$("streamBtn");s.className="status-title"+(streaming?"":connecting?" wait":" off");sym.className="status-symbol"+(streaming?"":connecting?" wait":" off");s.textContent=streaming?"No ar":connecting?"Conectando":"Fora do ar";$("streamCopy").textContent=streaming?"Conexão estável":connecting?"Tentando conectar…":"Gravação local permanece ativa";b.disabled=connecting;b.className="block large "+(streaming?"danger":"primary");b.innerHTML='<span class="ico '+(streaming?"stop":"play")+'" aria-hidden="true"></span><span>'+(streaming?"Parar transmissão":connecting?"Iniciando…":"Iniciar transmissão")+'</span>';if(streaming){started=Date.now();$("toast").classList.remove("show")}tickTime()}
+$("streamBtn").onclick=()=>{if(streaming){$("stopDialog").showModal();return}setStreamState("wait");setTimeout(()=>setStreamState("on"),850)};
+$("confirmStop").onclick=()=>{$("stopDialog").close();setStreamState("off");showToast("Transmissão parada. Gravação local ativa.")};
+function setGain(value,save=true){let n=Math.max(-30,Math.min(18,Number(value)||0));cfg.gain=n;$("gain").value=n;$("gain").style.setProperty("--pct",(n+30)/48*100+"%");$("gainLabel").textContent=formatDb(n)+" dB";$("minus").disabled=n<=-30;$("plus").disabled=n>=18;if(save)persist()}
+$("gain").oninput=e=>setGain(e.target.value);$("minus").onclick=()=>setGain(cfg.gain-1);$("plus").onclick=()=>setGain(cfg.gain+1);$("resetGain").onclick=()=>setGain(0);
+function makeMeter(id){const root=$(id);for(let i=0;i<40;i++){const el=document.createElement("span");el.className="segment"+(i>=38?" critical":i>=31?" warn":"");root.append(el)}const p=document.createElement("i");p.className="peak";root.append(p);return{segments:[...root.querySelectorAll(".segment")],peak:p}}
+const ml=makeMeter("meterL"),mr=makeMeter("meterR");let phase=0,peakL=-12,peakR=-13;
+function meterPaint(m,value,peak){const bins=Math.min(40,Math.max(0,Math.round((value+60)/60*40)));m.segments.forEach((s,i)=>s.classList.toggle("on",i<bins));m.peak.style.left=Math.max(0,Math.min(99.5,(peak+60)/60*100))+"%"}
+function animate(){phase+=.24;let l=-22+6.5*Math.sin(phase)+3*Math.sin(phase*2.3)+Math.random()*1.9,r=l-2+2.2*Math.sin(phase*1.4);peakL=Math.max(l+6,peakL-.8);peakR=Math.max(r+6,peakR-.8);meterPaint(ml,l,peakL);meterPaint(mr,r,peakR);$("levelL").textContent=formatDb(l);$("levelR").textContent=formatDb(r);const out=Math.min(0,Math.max(-60,Math.max(l,r)+cfg.gain)),clip=Math.max(peakL,peakR)+cfg.gain>=0;$("outputFill").style.width=(out+60)/60*100+"%";$("outputFill").classList.toggle("warn",clip);$("outputNum").textContent=formatDb(out)+" dB";$("audioHealth").classList.toggle("warn",clip);$("healthText").textContent=clip?"Som alto · reduza o volume":out< -40?"Som baixo":"Áudio normal"}
+animate();setInterval(animate,140);
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>{const dialog=$(b.dataset.close);if(dialog.id==="recoverDialog"){clearTimeout(exportTimer);recovering=false}dialog.close()});
+document.querySelectorAll("dialog").forEach(d=>d.addEventListener("cancel",()=>{if(d.id==="recoverDialog"){clearTimeout(exportTimer);recovering=false}}));
+for(const prefix of ["start","end"]){for(const [part,count] of [["Hour",24],["Minute",60]]){const el=$(prefix+part);for(let i=0;i<count;i++){const o=document.createElement("option");o.value=i;o.textContent=pad(i);el.append(o)}}}
+function syncDateText(input){const v=input.value;input.parentElement.querySelector(".date-text").textContent=v?v.split("-").reverse().join("/"):"Selecione";}
+for(const id of ["startDate","endDate"]){const el=$(id);if(typeof el.showPicker==="function"){el.parentElement.classList.add("formatted");el.addEventListener("click",()=>{try{el.showPicker()}catch{}});el.addEventListener("input",()=>syncDateText(el));el.addEventListener("change",()=>syncDateText(el));el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){try{e.preventDefault();el.showPicker()}catch{}}})}}
+function setMoment(prefix,t){$(prefix+"Date").value=dateString(t);syncDateText($(prefix+"Date"));$(prefix+"Hour").value=t.getHours();$(prefix+"Minute").value=t.getMinutes()}
+function getMoment(prefix){const s=$(prefix+"Date").value;if(!s)return new Date(NaN);const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d,Number($(prefix+"Hour").value),Number($(prefix+"Minute").value))}
+function setInfo(text,kind=""){const box=$("recoverInfo");box.className="info"+(kind?" "+kind:"");box.querySelector(".info-icon").textContent=kind==="error"?"!":kind==="success"?"✓":"i";box.querySelector(".info-text").textContent=text}
+function durationText(minutes){const d=Math.floor(minutes/1440),h=Math.floor(minutes%1440/60),m=minutes%60;return [d?d+" d":"",h?h+" h":"",m?m+" min":""].filter(Boolean).join(" ")||"0 min"}
+function checkRange(){const a=getMoment("start"),b=getMoment("end"),now=new Date();let error="";if(isNaN(a)||isNaN(b))error="Escolha as datas de início e fim.";else if(b<=a)error="O fim precisa ser posterior ao início.";else if(a<new Date(now.getTime()-cfg.retention*86400000))error="O início está fora do período de retenção.";else if(b>now)error="O horário final não pode estar no futuro.";$("duration").textContent=error?"Duração: —":"Duração: "+durationText(Math.round((b-a)/60000));$("saveAudio").disabled=Boolean(error)||recovering;if(!recovering)setInfo(error||"O arquivo será salvo diretamente na Área de Trabalho.",error?"error":"");return !error}
+function shortcut(n){const b=new Date(Date.now()-6000);b.setSeconds(0,0);setMoment("end",b);setMoment("start",new Date(b.getTime()-n*60000));document.querySelectorAll("[data-range]").forEach(x=>x.classList.toggle("active",+x.dataset.range===n));checkRange()}
+document.querySelectorAll("[data-range]").forEach(b=>b.onclick=()=>shortcut(+b.dataset.range));
+for(const prefix of ["start","end"]){for(const part of ["Date","Hour","Minute"]){$(prefix+part).addEventListener("change",()=>{document.querySelectorAll("[data-range]").forEach(b=>b.classList.remove("active"));checkRange()})}}
+$("recoverBtn").onclick=()=>{recovering=false;$("toast").classList.remove("show");const now=new Date();for(const id of ["startDate","endDate"]){$(id).min=dateString(new Date(now.getTime()-cfg.retention*86400000));$(id).max=dateString(now)}$("saveAudio").querySelector("span:last-child").textContent="Salvar MP3";setRecoveryDisabled(false);shortcut(15);$("recoverDialog").showModal()};
+function setRecoveryDisabled(val){for(const id of ["startDate","startHour","startMinute","endDate","endHour","endMinute"])$(id).disabled=val;document.querySelectorAll("[data-range]").forEach(b=>b.disabled=val)}
+$("saveAudio").onclick=()=>{if(!checkRange())return;recovering=true;$("saveAudio").disabled=true;setRecoveryDisabled(true);$("saveAudio").querySelector("span:last-child").textContent="Gerando…";setInfo("Preparando o arquivo. A gravação e a transmissão continuam.");exportTimer=setTimeout(()=>{recovering=false;setRecoveryDisabled(false);$("saveAudio").querySelector("span:last-child").textContent="Salvar MP3";$("saveAudio").disabled=false;setInfo("Prévia concluída. Na versão real, o MP3 seria salvo na Área de Trabalho.","success")},1150)};
+function tab(name){document.querySelectorAll("[data-tab]").forEach(b=>{const active=b.dataset.tab===name;b.classList.toggle("active",active);b.setAttribute("aria-selected",String(active))});document.querySelectorAll(".settings-section").forEach(s=>s.hidden=s.id!==name)}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+const fieldMap={station:"stationField",device:"deviceField",theme:"themeField",server:"serverField",mount:"mountField",bitrate:"bitrateField",folder:"folderField",retention:"retentionField",recordBitrate:"recordBitrateField"};
+function fillSettings(){for(const [key,id]of Object.entries(fieldMap))$(id).value=cfg[key];$("autostartField").checked=cfg.autostart;$("autoBroadcastField").checked=cfg.autoBroadcast;estimate();tab("general")}
+function readSettings(){const out={...cfg};for(const [key,id]of Object.entries(fieldMap)){out[key]=["bitrate","retention","recordBitrate"].includes(key)?Number($(id).value):$(id).value.trim()}out.station=out.station||defaults.station;out.autostart=$("autostartField").checked;out.autoBroadcast=$("autoBroadcastField").checked;return out}
+function estimate(){const n=Number($("retentionField").value)*Number($("recordBitrateField").value)*86400/8/1000000;$("archiveEstimate").textContent=n.toLocaleString("pt-BR",{maximumFractionDigits:1})+" GB"}
+$("retentionField").onchange=estimate;$("recordBitrateField").onchange=estimate;
+$("settingsBtn").onclick=()=>{fillSettings();$("settingsDialog").showModal()};
+$("saveSettings").onclick=()=>{cfg=readSettings();persist();refreshConfig();$("settingsDialog").close();showToast("Configurações atualizadas na prévia.")};
+$("exportConfig").onclick=()=>{const o=readSettings();const data={schemaVersion:1,station:{name:o.station},audio:{device:o.device,gainDb:o.gain},stream:{server:o.server,mount:o.mount,bitrateKbps:o.bitrate,autoConnect:o.autoBroadcast},archive:{folder:o.folder,retentionDays:o.retention,bitrateKbps:o.recordBitrate},startup:{withWindows:o.autostart},appearance:{theme:o.theme}};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="station.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast("Configuração de exemplo exportada.")};
+refreshConfig();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+/dist/
+/radio_init.bat
+station.json
+*.exe
+*.mp3
+*.zip
+.env
+.env.*
+.vortex/
