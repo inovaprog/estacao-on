@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"os"
 	"runtime"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	"unsafe"
@@ -123,6 +125,7 @@ const (
 	idTheme            = 111
 	idMinus            = 112
 	idPlus             = 113
+	idUpdate           = 114
 )
 
 type winRect struct{ Left, Top, Right, Bottom int32 }
@@ -224,6 +227,8 @@ type nativeUI struct {
 	diskChan                       chan string
 	diskAt                         time.Time
 	dark                           bool
+	updateResults                  chan updateCheckResult
+	updateWorkers                  sync.WaitGroup
 }
 
 var desktop *nativeUI
@@ -370,6 +375,7 @@ func (n *nativeUI) initControls() {
 	n.control(idStop, "BUTTON", "Parar transmissão", bsOwnerDraw)
 	n.control(idRecover, "BUTTON", "Resgatar gravação", bsOwnerDraw)
 	n.control(idSettings, "BUTTON", "Configurações", bsOwnerDraw)
+	n.control(idUpdate, "BUTTON", "Verificar atualizações", bsOwnerDraw)
 	label := "Tema escuro"
 	if n.dark {
 		label = "Tema claro"
@@ -396,6 +402,7 @@ func (n *nativeUI) layout() {
 	for id, r := range map[int]uiRect{idStream: g.Stream, idStop: g.Stop, idRecover: g.Recover, idSettings: g.Settings, idTheme: g.Theme, idGain: g.Slider, idReset: g.Reset, idMinus: g.Minus, idPlus: g.Plus} {
 		n.moveRect(id, r)
 	}
+	n.move(idUpdate, g.Theme.X-182, g.Theme.Y, 172, g.Theme.H)
 	n.update()
 	pInvalidateRect.Call(n.hwnd, 0, 0)
 }
@@ -562,6 +569,8 @@ func (n *nativeUI) command(id, code int) {
 		n.openRecovery()
 	case idSettings:
 		n.openStationSettings()
+	case idUpdate:
+		startUpdateCheck(n)
 	case idTheme:
 		n.applyTheme(!n.dark, true)
 	case idMinus:
@@ -678,7 +687,7 @@ func (n *nativeUI) drawButton(di *winDrawItem) {
 		c, stroke, fg = green, noBorder, accentText
 	case idStop:
 		c, stroke, fg = panel, line, red
-	case idTheme, idSettings, idReset:
+	case idTheme, idSettings, idUpdate, idReset:
 		c, stroke = bg, noBorder
 		if id == idReset {
 			c = panel
@@ -981,6 +990,7 @@ func windowProc(hwnd uintptr, m uint32, w, l uintptr) uintptr {
 		return 0
 	case wmTimer:
 		n.tick(false)
+		n.handleUpdateResult()
 		return 0
 	case wmAppRefresh:
 		return 0
@@ -1021,6 +1031,16 @@ func runWindowsDesktop(c *Controller, ctx context.Context, cancel context.Cancel
 	instance, _, _ := pGetModule.Call(0)
 	cursor, _, _ := pLoadCursor.Call(0, 32512)
 	n := &nativeUI{c: c, cancel: cancel, instance: instance, dpi: 1, lastStatus: c.status()}
+	defer func() {
+		cancel()
+		n.updateWorkers.Wait()
+		if n.updateResults != nil {
+			result := <-n.updateResults
+			if result.prepared != nil {
+				_ = os.RemoveAll(result.prepared.dir)
+			}
+		}
+	}()
 	cfg, _ := c.stationSnapshot()
 	n.dark = cfg.Theme == "dark"
 	palette(n.dark)
@@ -1088,6 +1108,7 @@ func runWindowsDesktop(c *Controller, ctx context.Context, cancel context.Cancel
 	pSetTimer.Call(hwnd, 1, 100, 0)
 	pShowWindow.Call(hwnd, 5)
 	pUpdateWindow.Call(hwnd)
+	finishStationUpdate(os.Args[1:])
 	go func() { <-ctx.Done(); pPostMessage.Call(hwnd, wmAppClose, 0, 0) }()
 	var m winMsg
 	for {

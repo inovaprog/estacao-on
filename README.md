@@ -119,3 +119,58 @@ gerados fora do Git.
 
 O FFmpeg é um pré-requisito externo; a versão procura o caminho
 configurado, o PATH e a instalação sob C:\ffmpeg.
+
+## Distribuição de atualizações pelo aplicativo
+
+O botão **Verificar atualizações** usa o canal HTTPS configurado no build.
+A primeira instalação com esse recurso pode ser feita substituindo apenas
+o executável. O mesmo canal pode atender várias emissoras, com as
+configurações de cada uma mantidas na instalação local.
+
+Gere a chave de assinatura Ed25519 fora do repositório e guarde a chave
+privada no ambiente de publicação. Passe somente a chave pública ao build.
+
+```sh
+umask 077
+openssl genpkey -algorithm ED25519 -out /caminho/seguro/estacao-release.pem
+ESTACAO_UPDATE_PUBLIC_KEY=$(openssl pkey -in /caminho/seguro/estacao-release.pem \
+  -pubout -outform DER | openssl base64 -A) \
+ESTACAO_UPDATE_URL=https://updates.example.org/estacao/latest.json \
+ESTACAO_VERSION=7.3.0 \
+  ./build-windows.sh --update-only
+```
+
+Publique o `Estacao.exe` em um endereço HTTPS próprio da versão. O canal deve
+servir `latest.json` e `latest.json.sig`. Use os nomes de campos deste exemplo
+e substitua o tamanho e o SHA-256 pelos valores do executável publicado.
+
+```json
+{
+  "version": "7.3.0",
+  "os": "windows",
+  "arch": "amd64",
+  "url": "https://updates.example.org/estacao/7.3.0/Estacao.exe",
+  "size": 0,
+  "sha256": ""
+}
+```
+
+Assine o arquivo exato servido pelo canal e publique o executável antes de
+anunciar a versão. Sirva o par de metadados com revalidação de cache para
+evitar que o cliente receba a assinatura antiga com o manifesto novo.
+
+```sh
+wc -c < dist/Estacao-v7.3.0/Estacao.exe
+sha256sum dist/Estacao-v7.3.0/Estacao.exe
+openssl pkeyutl -sign -rawin -inkey /caminho/seguro/estacao-release.pem \
+  -in latest.json -out latest.json.sig
+```
+
+Para validar em uma instalação de teste no Windows, use dois builds com o
+mesmo canal e a mesma chave pública. Instale o anterior, publique o mais
+recente no canal de teste e confirme que o botão oferece a atualização.
+Confira a retomada da gravação, da transmissão automática e do resgate de
+gravações anteriores. Repita com assinatura inválida, download interrompido
+e um executável de teste que encerre antes de sinalizar a inicialização.
+Nos dois primeiros casos, a rádio deve seguir aberta. No último, a versão
+anterior deve reabrir automaticamente.
